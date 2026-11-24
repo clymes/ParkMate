@@ -17,6 +17,9 @@ interface LocationDao {
     suspend fun updateLocation(location: Location)
 
     @Query("SELECT * FROM locations WHERE isDeleted = 0")
+    fun getAllExistingLocations(): Flow<List<Location>>
+
+    @Query("SELECT * FROM locations")
     fun getAllLocations(): Flow<List<Location>>
 
     @Query("SELECT * FROM locations WHERE id = :id")

@@ -1,5 +1,6 @@
 package com.example.parkmate.ui.view.parking
 
+import android.content.Intent
 import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -42,6 +43,8 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
@@ -90,11 +93,22 @@ fun ParkingInfoView(
     var selectedEndTime by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
     // galleria foto
+    val context = LocalContext.current
     var selectedImageUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(5)
     ) { uris: List<Uri> ->
         if (uris.isNotEmpty()) {
+            for (uri in uris) {
+                try {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (t: Throwable) {
+                    t.printStackTrace()
+                }
+            }
             selectedImageUris = (selectedImageUris + uris).distinct().take(5)
         }
     }
@@ -102,19 +116,21 @@ fun ParkingInfoView(
     var activePicker by remember { mutableStateOf(PickerType.NONE) }
     var showPhotoModal by remember { mutableStateOf(false) }
 
-    val context = LocalContext.current
     var selectedImageBitmaps by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
 
     LaunchedEffect(selectedImageUris) {
-        val bitmaps = mutableListOf<ImageBitmap>()
-        for (uri in selectedImageUris) {
-            try {
-                val source = ImageDecoder.createSource(context.contentResolver, uri)
-                val bitmap = ImageDecoder.decodeBitmap(source)
-                bitmaps.add(bitmap.asImageBitmap())
-            } catch (e: Exception) {
-                e.printStackTrace()
+        val bitmaps = withContext(Dispatchers.IO) {
+            val list = mutableListOf<ImageBitmap>()
+            for (uri in selectedImageUris) {
+                try {
+                    val source = ImageDecoder.createSource(context.contentResolver, uri)
+                    val bitmap = ImageDecoder.decodeBitmap(source)
+                    list.add(bitmap.asImageBitmap())
+                } catch (t: Throwable) {
+                    t.printStackTrace()
+                }
             }
+            list
         }
         selectedImageBitmaps = bitmaps
     }

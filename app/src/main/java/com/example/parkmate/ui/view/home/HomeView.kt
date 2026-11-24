@@ -48,6 +48,7 @@ fun HomeView(
     goToLocationListView: () -> Unit,
     goToParkingLocationView: () -> Unit,
     goToActiveParkingsView: () -> Unit,
+    goToHistoryListView: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -120,7 +121,10 @@ fun HomeView(
                     NavigationDrawerItem(
                         label = { Text(text = "CRONOLOGIA") },
                         selected = false,
-                        onClick = { /*TODO*/ },
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            goToHistoryListView()
+                        },
                         shape = RectangleShape
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -205,6 +209,7 @@ fun HomeViewPreview() {
         goToVehicleListView = {},
         goToLocationListView = {},
         goToParkingLocationView = {},
-        goToActiveParkingsView = {}
+        goToActiveParkingsView = {},
+        goToHistoryListView = {}
     )
 }

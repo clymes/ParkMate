@@ -46,7 +46,7 @@ class HomeViewModel : ViewModel() {
 
     fun getAllLocations(context: Context): Flow<List<Location>> {
         val db = AppDatabase.getInstance(context)
-        return db.locationDao().getAllLocations()
+        return db.locationDao().getAllExistingLocations()
     }
 
     fun stopParking(context: Context, parking: Parking) {

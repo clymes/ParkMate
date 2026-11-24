@@ -21,6 +21,8 @@ import com.example.parkmate.ui.view.vehicle.VehicleDetailView
 import com.example.parkmate.ui.view.vehicle.VehicleListView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.parkmate.ui.view.parking.ParkingViewModel
+import com.example.parkmate.ui.view.history.HistoryListView
+import com.example.parkmate.ui.view.history.HistoryDetailView
 
 @Composable
 fun AppNavigation() {
@@ -61,6 +63,22 @@ fun AppNavigation() {
                 goToLocationListView = { navController.navigate(LocationListRoute) },
                 goToParkingLocationView = { navController.navigate(ParkingLocationRoute) },
                 goToActiveParkingsView = { navController.navigate(ActiveParkingsRoute) },
+                goToHistoryListView = { navController.navigate(HistoryListRoute) }
+            )
+        }
+
+        composable<HistoryListRoute> {
+            HistoryListView(
+                onBackButtonClick = { navController.popBackStack() },
+                goToHistoryDetailView = { parkingId -> navController.navigate(HistoryDetailRoute(parkingId)) }
+            )
+        }
+
+        composable<HistoryDetailRoute> { backStackEntry ->
+            val route: HistoryDetailRoute = backStackEntry.toRoute()
+            HistoryDetailView(
+                parkingId = route.parkingId,
+                onBackButtonClick = { navController.popBackStack() }
             )
         }
 

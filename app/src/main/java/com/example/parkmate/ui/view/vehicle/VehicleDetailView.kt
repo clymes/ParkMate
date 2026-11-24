@@ -1,5 +1,7 @@
 package com.example.parkmate.ui.view.vehicle
 
+import android.graphics.ImageDecoder
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,12 +12,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.VehicleType
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.ExpandableImage
+import com.example.parkmate.ui.component.SliderCarousel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,7 +35,30 @@ fun VehicleDetailView(
 ) {
     val context = LocalContext.current
     val vehicle by viewModel.getVehicleById(context, vehicleId).collectAsState(initial = null)
+    val vehicleImages by viewModel.getVehicleImages(context, vehicleId).collectAsState(initial = emptyList())
     
+    var vehicleImageBitmaps by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
+
+    LaunchedEffect(vehicleImages) {
+        val bitmaps = withContext(Dispatchers.IO) {
+            val list = mutableListOf<ImageBitmap>()
+            for (uriString in vehicleImages) {
+                if (uriString.isNotBlank()) {
+                    try {
+                        val uri = Uri.parse(uriString.trim())
+                        val source = ImageDecoder.createSource(context.contentResolver, uri)
+                        val bitmap = ImageDecoder.decodeBitmap(source)
+                        list.add(bitmap.asImageBitmap())
+                    } catch (t: Throwable) {
+                        t.printStackTrace()
+                    }
+                }
+            }
+            list
+        }
+        vehicleImageBitmaps = bitmaps
+    }
+
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showEditBottomSheet by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -218,6 +250,36 @@ fun VehicleDetailView(
                                         text = if (currentVehicle.parked) "Parcheggiato" else "Non parcheggiato",
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = if (currentVehicle.parked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (vehicleImageBitmaps.isNotEmpty()) {
+                        item {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Immagini associate",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
+                                )
+
+                                SliderCarousel(
+                                    items = vehicleImageBitmaps,
+                                    itemQuantity = 5,
+                                    showAddButton = false,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { bitmap ->
+                                    ExpandableImage(
+                                        bitmap = bitmap,
+                                        contentDescription = "Foto salvata veicolo",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
                                     )
                                 }
                             }

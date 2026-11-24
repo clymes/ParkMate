@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.ItemCarousel
@@ -188,19 +190,22 @@ fun ParkingImages(imageUriString: String?) {
     var selectedImageBitmaps by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
 
     LaunchedEffect(imageUriString) {
-        val bitmaps = mutableListOf<ImageBitmap>()
-        val uris = imageUriString.split(",")
-        for (uriString in uris) {
-            if (uriString.isNotBlank()) {
-                try {
-                    val uri = uriString.trim().toUri()
-                    val source = ImageDecoder.createSource(context.contentResolver, uri)
-                    val bitmap = ImageDecoder.decodeBitmap(source)
-                    bitmaps.add(bitmap.asImageBitmap())
-                } catch (e: Exception) {
-                    e.printStackTrace()
+        val bitmaps = withContext(Dispatchers.IO) {
+            val list = mutableListOf<ImageBitmap>()
+            val uris = imageUriString.split(",")
+            for (uriString in uris) {
+                if (uriString.isNotBlank()) {
+                    try {
+                        val uri = uriString.trim().toUri()
+                        val source = ImageDecoder.createSource(context.contentResolver, uri)
+                        val bitmap = ImageDecoder.decodeBitmap(source)
+                        list.add(bitmap.asImageBitmap())
+                    } catch (t: Throwable) {
+                        t.printStackTrace()
+                    }
                 }
             }
+            list
         }
         selectedImageBitmaps = bitmaps
     }

@@ -9,6 +9,7 @@ import com.example.parkmate.model.VehicleType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -145,6 +146,19 @@ class VehicleViewModel : ViewModel() {
             withContext(Dispatchers.Main) {
                 onSuccess()
             }
+        }
+    }
+
+    fun getVehicleImages(context: Context, vehicleId: Int): Flow<List<String>> {
+        val db = AppDatabase.getInstance(context)
+        return db.parkingDao().getAllParkings().map { parkings ->
+            parkings
+                .filter { it.vehicleId == vehicleId }
+                .mapNotNull { it.imageUri }
+                .flatMap { uriString -> uriString.split(",") }
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .distinct()
         }
     }
 }

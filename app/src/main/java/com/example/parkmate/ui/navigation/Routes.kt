@@ -4,6 +4,11 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 object HomeRoute
+@Serializable
+object HistoryListRoute
+@Serializable
+data class HistoryDetailRoute(val parkingId: Int)
+
 //VEICOLI
 @Serializable
 object VehicleListRoute
