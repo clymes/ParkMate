@@ -2,9 +2,28 @@ package com.example.parkmate.ui.view.vehicle
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -23,18 +42,17 @@ fun VehicleAddView(
 
     var name by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf<VehicleType?>(null) }
-    var isTypeDropdownExpanded by remember { mutableStateOf(value = false) }
     var plate by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {},
+            CenterAlignedTopAppBar(
+                title = { Text("Aggiungi veicolo") },
                 navigationIcon = {
                     BackButton(onBackButtonClick = onBackButtonClick)
                 },
             )
-        }
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -50,54 +68,10 @@ fun VehicleAddView(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            ExposedDropdownMenuBox(
-                expanded = isTypeDropdownExpanded,
-                onExpandedChange = { isTypeDropdownExpanded = !isTypeDropdownExpanded },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                OutlinedTextField(
-                    value = selectedType?.displayName ?: "",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Tipo veicolo") },
-                    leadingIcon = {
-                        selectedType?.let {
-                            Icon(
-                                imageVector = it.icon,
-                                contentDescription = it.displayName
-                            )
-                        }
-                    },
-                    trailingIcon = {
-                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = isTypeDropdownExpanded)
-                    },
-                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                    modifier = Modifier
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth(),
-                )
-
-                ExposedDropdownMenu(
-                    expanded = isTypeDropdownExpanded,
-                    onDismissRequest = { isTypeDropdownExpanded = false },
-                ) {
-                    VehicleType.entries.forEach { vehicleType ->
-                        DropdownMenuItem(
-                            text = { Text(vehicleType.displayName) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = vehicleType.icon,
-                                    contentDescription = vehicleType.displayName,
-                                )
-                            },
-                            onClick = {
-                                selectedType = vehicleType
-                                isTypeDropdownExpanded = false
-                            },
-                        )
-                    }
-                }
-            }
+            VehicleTypeDropdown(
+                selectedType = selectedType,
+                onTypeSelected = { selectedType = it },
+            )
 
             OutlinedTextField(
                 value = plate,

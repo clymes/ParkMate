@@ -311,7 +311,6 @@ fun VehicleDetailView(
     if (showEditBottomSheet && vehicle != null) {
         var editName by remember(vehicle) { mutableStateOf(vehicle!!.name) }
         var editSelectedType by remember(vehicle) { mutableStateOf(VehicleType.fromString(vehicle!!.type)) }
-        var isEditTypeDropdownExpanded by remember { mutableStateOf(false) }
         var editPlate by remember(vehicle) { mutableStateOf(vehicle!!.plate) }
 
         ModalBottomSheet(
@@ -337,52 +336,10 @@ fun VehicleDetailView(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                ExposedDropdownMenuBox(
-                    expanded = isEditTypeDropdownExpanded,
-                    onExpandedChange = { isEditTypeDropdownExpanded = !isEditTypeDropdownExpanded },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    OutlinedTextField(
-                        value = editSelectedType.displayName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Tipo veicolo") },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = editSelectedType.icon,
-                                contentDescription = editSelectedType.displayName
-                            )
-                        },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isEditTypeDropdownExpanded)
-                        },
-                        colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                        modifier = Modifier
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                            .fillMaxWidth(),
-                    )
-
-                    ExposedDropdownMenu(
-                        expanded = isEditTypeDropdownExpanded,
-                        onDismissRequest = { isEditTypeDropdownExpanded = false },
-                    ) {
-                        VehicleType.entries.forEach { vehicleType ->
-                            DropdownMenuItem(
-                                text = { Text(vehicleType.displayName) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = vehicleType.icon,
-                                        contentDescription = vehicleType.displayName,
-                                    )
-                                },
-                                onClick = {
-                                    editSelectedType = vehicleType
-                                    isEditTypeDropdownExpanded = false
-                                },
-                            )
-                        }
-                    }
-                }
+                VehicleTypeDropdown(
+                    selectedType = editSelectedType,
+                    onTypeSelected = { if (it != null) editSelectedType = it },
+                )
 
                 OutlinedTextField(
                     value = editPlate,

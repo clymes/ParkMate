@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.HistoryFilters
 import com.example.parkmate.model.ParkingType
 import com.example.parkmate.model.VehicleType
+import com.example.parkmate.ui.view.vehicle.VehicleTypeDropdown
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -34,7 +35,6 @@ fun HistoryFiltersModal(
         var name by remember { mutableStateOf(currentFilters.name ?: "") }
         var plate by remember { mutableStateOf(currentFilters.plate ?: "") }
         var selectedVehicleType by remember { mutableStateOf<VehicleType?>(currentFilters.vehicleType) }
-        var isVehicleTypeDropdownExpanded by remember { mutableStateOf(false) }
 
         var startDateMillis by remember { mutableStateOf<Long?>(currentFilters.startDate) }
         var endDateMillis by remember { mutableStateOf<Long?>(currentFilters.endDate) }
@@ -106,54 +106,11 @@ fun HistoryFiltersModal(
                     }
 
                     item {
-                        ExposedDropdownMenuBox(
-                            expanded = isVehicleTypeDropdownExpanded,
-                            onExpandedChange = { isVehicleTypeDropdownExpanded = !isVehicleTypeDropdownExpanded },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            OutlinedTextField(
-                                value = selectedVehicleType?.displayName ?: "",
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Tipo veicolo") },
-                                leadingIcon = {
-                                    selectedVehicleType?.let {
-                                        Icon(
-                                            imageVector = it.icon,
-                                            contentDescription = it.displayName,
-                                        )
-                                    }
-                                },
-                                trailingIcon = {
-                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = isVehicleTypeDropdownExpanded)
-                                },
-                                colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                                modifier = Modifier
-                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                                    .fillMaxWidth(),
-                            )
-
-                            ExposedDropdownMenu(
-                                expanded = isVehicleTypeDropdownExpanded,
-                                onDismissRequest = { isVehicleTypeDropdownExpanded = false },
-                            ) {
-                                VehicleType.entries.forEach { vehicleType ->
-                                    DropdownMenuItem(
-                                        text = { Text(vehicleType.displayName) },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = vehicleType.icon,
-                                                contentDescription = vehicleType.displayName,
-                                            )
-                                        },
-                                        onClick = {
-                                            selectedVehicleType = vehicleType
-                                            isVehicleTypeDropdownExpanded = false
-                                        },
-                                    )
-                                }
-                            }
-                        }
+                        VehicleTypeDropdown(
+                            selectedType = selectedVehicleType,
+                            onTypeSelected = { selectedVehicleType = it },
+                            canDeselect = true,
+                        )
                     }
 
                     item {
@@ -287,6 +244,7 @@ fun HistoryFiltersModal(
                         }
                     }
 
+                    // RESET
                     item {
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedButton(
@@ -305,7 +263,8 @@ fun HistoryFiltersModal(
                         ) {
                             Text("Resetta")
                         }
-                        
+
+                        // FILTRA
                         Button(
                             onClick = {
                                 viewModel?.setFilters(
