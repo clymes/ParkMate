@@ -13,15 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.example.parkmate.model.ParkingType
+import com.example.parkmate.model.History
 import com.example.parkmate.utils.HistoryFilters
-
-data class HistoryItem(
-    val parking: Parking,
-    val vehicleName: String,
-    val vehiclePlate: String,
-    val vehicleType: VehicleType?,
-    val locationAddress: String
-)
 
 class HistoryViewModel : ViewModel() {
 
@@ -63,7 +56,7 @@ class HistoryViewModel : ViewModel() {
         _filterHasImages.value = hasImages
     }
 
-    fun getHistoryItems(context: Context): Flow<List<HistoryItem>> {
+    fun getHistoryItems(context: Context): Flow<List<History>> {
         val database = AppDatabase.getInstance(context)
         val parkingDao = database.parkingDao()
         val vehicleDao = database.vehicleDao()
@@ -99,7 +92,7 @@ class HistoryViewModel : ViewModel() {
 
             val items = parkings.map { parking ->
                 val vehicle = vehicleMap[parking.vehicleId]
-                HistoryItem(
+                History(
                     parking = parking,
                     vehicleName = vehicle?.name ?: "Veicolo eliminato",
                     vehiclePlate = vehicle?.plate ?: "",
@@ -122,7 +115,7 @@ class HistoryViewModel : ViewModel() {
         }
     }
 
-    fun getHistoryItemById(context: Context, parkingId: Int): Flow<HistoryItem?> {
+    fun getHistoryItemById(context: Context, parkingId: Int): Flow<History?> {
         val database = AppDatabase.getInstance(context)
         val parkingDao = database.parkingDao()
         val vehicleDao = database.vehicleDao()
@@ -138,7 +131,7 @@ class HistoryViewModel : ViewModel() {
             val vehicle = vehicles.find { it.id == parking.vehicleId }
             val location = locations.find { it.id == parking.locationId }
 
-            HistoryItem(
+            History(
                 parking = parking,
                 vehicleName = vehicle?.let { "${it.name} - ${it.plate}" } ?: "Veicolo eliminato",
                 vehiclePlate = vehicle?.plate ?: "",

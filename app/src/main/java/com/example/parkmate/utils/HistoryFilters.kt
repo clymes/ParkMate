@@ -2,30 +2,30 @@ package com.example.parkmate.utils
 
 import com.example.parkmate.model.ParkingType
 import com.example.parkmate.model.VehicleType
-import com.example.parkmate.ui.view.history.HistoryItem
+import com.example.parkmate.model.History
 
 object HistoryFilters {
-    fun filterByName(items: List<HistoryItem>, name: String?): List<HistoryItem> {
+    fun filterByName(items: List<History>, name: String?): List<History> {
         if (name.isNullOrBlank()) return items
         return items.filter { it.vehicleName.contains(name, ignoreCase = true) }
     }
 
-    fun filterByPlate(items: List<HistoryItem>, plate: String?): List<HistoryItem> {
+    fun filterByPlate(items: List<History>, plate: String?): List<History> {
         if (plate.isNullOrBlank()) return items
         return items.filter { it.vehiclePlate.contains(plate, ignoreCase = true) }
     }
 
-    fun filterByVehicleType(items: List<HistoryItem>, vehicleType: VehicleType?): List<HistoryItem> {
+    fun filterByVehicleType(items: List<History>, vehicleType: VehicleType?): List<History> {
         if (vehicleType == null) return items
         return items.filter { it.vehicleType == vehicleType }
     }
 
-    fun filterByStartDate(items: List<HistoryItem>, startDateMillis: Long?): List<HistoryItem> {
+    fun filterByStartDate(items: List<History>, startDateMillis: Long?): List<History> {
         if (startDateMillis == null) return items
         return items.filter { it.parking.startTimestamp >= startDateMillis }
     }
 
-    fun filterByEndDate(items: List<HistoryItem>, endDateMillis: Long?): List<HistoryItem> {
+    fun filterByEndDate(items: List<History>, endDateMillis: Long?): List<History> {
         if (endDateMillis == null) return items
         return items.filter { 
             val end = it.parking.endTimestamp ?: Long.MAX_VALUE
@@ -33,23 +33,23 @@ object HistoryFilters {
         }
     }
 
-    fun filterByParkingType(items: List<HistoryItem>, parkingType: ParkingType?): List<HistoryItem> {
+    fun filterByParkingType(items: List<History>, parkingType: ParkingType?): List<History> {
         if (parkingType == null) return items
         return items.filter { it.parking.parkingType.equals(parkingType.displayName, ignoreCase = true) }
     }
 
-    fun filterByHasNotes(items: List<HistoryItem>, hasNotes: Boolean): List<HistoryItem> {
+    fun filterByHasNotes(items: List<History>, hasNotes: Boolean): List<History> {
         if (!hasNotes) return items
         return items.filter { it.parking.notes.isNotBlank() }
     }
 
-    fun filterByHasImages(items: List<HistoryItem>, hasImages: Boolean): List<HistoryItem> {
+    fun filterByHasImages(items: List<History>, hasImages: Boolean): List<History> {
         if (!hasImages) return items
         return items.filter { !it.parking.imageUri.isNullOrEmpty() }
     }
 
     fun applyAllFilters(
-        items: List<HistoryItem>,
+        items: List<History>,
         name: String?,
         plate: String?,
         vehicleType: VehicleType?,
@@ -58,7 +58,7 @@ object HistoryFilters {
         parkingType: ParkingType?,
         hasNotes: Boolean = false,
         hasImages: Boolean = false
-    ): List<HistoryItem> {
+    ): List<History> {
         var filteredItems = items
         filteredItems = filterByName(filteredItems, name)
         filteredItems = filterByPlate(filteredItems, plate)
