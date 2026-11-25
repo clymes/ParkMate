@@ -8,12 +8,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.utils.PhotonFeature
 import com.example.parkmate.ui.component.BackButton
-import com.example.parkmate.ui.component.CheckInfoModal
 import com.example.parkmate.ui.component.MapLibre
 import com.example.parkmate.ui.component.SearchTextInput
 import com.example.parkmate.ui.component.getMapState
@@ -200,88 +198,23 @@ fun LocationAddView(
             }
         }
 
-        CheckInfoModal(
+        LocationCheckModal(
             isVisible = showCheckInfoModal,
-            onDismiss = { showCheckInfoModal = false }
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Confermi?",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Controlla le tue informazioni",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                HorizontalDivider()
-
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Nome Posizione",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = locationName.ifBlank { "Nessun nome specificato" },
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Indirizzo / Coordinate",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = geocodedAddress,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            showCheckInfoModal = false
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Annulla")
-                    }
-                    Button(
-                        onClick = {
-                            viewModel.addLocation(
-                                context = context,
-                                name = locationName.ifBlank { "Posizione senza nome" },
-                                lat = mapState.cameraPosition.center.latitude.toFloat(),
-                                long = mapState.cameraPosition.center.longitude.toFloat(),
-                                address = geocodedAddress
-                            )
-                            showCheckInfoModal = false
-                            onSuccessfulAdd()
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Conferma")
-                    }
-                }
-            }
-        }
+            onDismiss = { showCheckInfoModal = false },
+            onConfirm = {
+                viewModel.addLocation(
+                    context = context,
+                    name = locationName.ifBlank { "Posizione senza nome" },
+                    lat = mapState.cameraPosition.center.latitude.toFloat(),
+                    long = mapState.cameraPosition.center.longitude.toFloat(),
+                    address = geocodedAddress
+                )
+                showCheckInfoModal = false
+                onSuccessfulAdd()
+            },
+            locationName = locationName,
+            address = geocodedAddress
+        )
     }
 }
 

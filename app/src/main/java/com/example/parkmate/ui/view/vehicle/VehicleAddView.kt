@@ -1,24 +1,18 @@
 package com.example.parkmate.ui.view.vehicle
 
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +37,8 @@ fun VehicleAddView(
     var name by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf<VehicleType?>(null) }
     var plate by remember { mutableStateOf("") }
+
+    var showCheckInfoModal by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -80,29 +76,50 @@ fun VehicleAddView(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            Spacer(modifier = Modifier.weight(1f))
+
             Button(
                 onClick = {
-                    viewModel.addVehicle(
-                        context = context,
+                    val errorMessage = viewModel.validateVehicle(
                         name = name,
-                        type = selectedType,
+                        type = viewModel.vehicleTypeToString(selectedType),
                         plate = plate,
-                        onError = { errorMessage ->
-                            Toast.makeText(context, errorMessage, Toast.LENGTH_SHORT).show()
-                        },
-                        onSuccess = { successMessage ->
-                            Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
-                            onSuccessfulAdd()
-                        },
                     )
+                    if (errorMessage != null) {
+                        Toast.makeText(context, errorMessage, Toast.LENGTH_SHORT).show()
+                    } else {
+                        showCheckInfoModal = true
+                    }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Aggiungi Veicolo")
             }
         }
+
+        VehicleCheckModal(
+            isVisible = showCheckInfoModal,
+            onDismiss = { showCheckInfoModal = false },
+            onConfirm = {
+                showCheckInfoModal = false
+                viewModel.addVehicle(
+                    context = context,
+                    name = name,
+                    type = selectedType,
+                    plate = plate,
+                    onError = { errorMessage ->
+                        Toast.makeText(context, errorMessage, Toast.LENGTH_SHORT).show()
+                    },
+                    onSuccess = { successMessage ->
+                        Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
+                        onSuccessfulAdd()
+                    },
+                )
+            },
+            name = name,
+            type = selectedType,
+            plate = plate,
+        )
     }
 }
 
