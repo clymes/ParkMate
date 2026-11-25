@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.parkmate.model.HistoryFilters
 import com.example.parkmate.model.ParkingType
 import com.example.parkmate.model.VehicleType
 import java.text.SimpleDateFormat
@@ -28,22 +29,23 @@ fun HistoryFiltersModal(
 ) {
     if (isVisible) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val currentFilters = viewModel?.filters?.value ?: HistoryFilters()
 
-        var name by remember { mutableStateOf(viewModel?.filterName?.value ?: "") }
-        var plate by remember { mutableStateOf(viewModel?.filterPlate?.value ?: "") }
-        var selectedVehicleType by remember { mutableStateOf<VehicleType?>(viewModel?.filterVehicleType?.value) }
+        var name by remember { mutableStateOf(currentFilters.name ?: "") }
+        var plate by remember { mutableStateOf(currentFilters.plate ?: "") }
+        var selectedVehicleType by remember { mutableStateOf<VehicleType?>(currentFilters.vehicleType) }
         var isVehicleTypeDropdownExpanded by remember { mutableStateOf(false) }
 
-        var startDateMillis by remember { mutableStateOf<Long?>(viewModel?.filterStartDate?.value) }
-        var endDateMillis by remember { mutableStateOf<Long?>(viewModel?.filterEndDate?.value) }
+        var startDateMillis by remember { mutableStateOf<Long?>(currentFilters.startDate) }
+        var endDateMillis by remember { mutableStateOf<Long?>(currentFilters.endDate) }
         var showStartDatePicker by remember { mutableStateOf(false) }
         var showEndDatePicker by remember { mutableStateOf(false) }
 
-        var selectedParkingType by remember { mutableStateOf<ParkingType?>(viewModel?.filterParkingType?.value) }
+        var selectedParkingType by remember { mutableStateOf<ParkingType?>(currentFilters.parkingType) }
         var isParkingTypeDropdownExpanded by remember { mutableStateOf(false) }
 
-        var hasNotes by remember { mutableStateOf(viewModel?.filterHasNotes?.value ?: false) }
-        var hasImages by remember { mutableStateOf(viewModel?.filterHasImages?.value ?: false) }
+        var hasNotes by remember { mutableStateOf(currentFilters.hasNotes) }
+        var hasImages by remember { mutableStateOf(currentFilters.hasImages) }
 
         val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
         val startDateText = startDateMillis?.let { dateFormat.format(Date(it)) } ?: ""
@@ -297,16 +299,7 @@ fun HistoryFiltersModal(
                                 selectedParkingType = null
                                 hasNotes = false
                                 hasImages = false
-                                viewModel?.setFilters(
-                                    name = null,
-                                    plate = null,
-                                    vehicleType = null,
-                                    startDate = null,
-                                    endDate = null,
-                                    parkingType = null,
-                                    hasNotes = false,
-                                    hasImages = false
-                                )
+                                viewModel?.setFilters(HistoryFilters())
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -316,14 +309,16 @@ fun HistoryFiltersModal(
                         Button(
                             onClick = {
                                 viewModel?.setFilters(
-                                    name = name,
-                                    plate = plate,
-                                    vehicleType = selectedVehicleType,
-                                    startDate = startDateMillis,
-                                    endDate = endDateMillis,
-                                    parkingType = selectedParkingType,
-                                    hasNotes = hasNotes,
-                                    hasImages = hasImages
+                                    HistoryFilters(
+                                        name = name.ifBlank { null },
+                                        plate = plate.ifBlank { null },
+                                        vehicleType = selectedVehicleType,
+                                        startDate = startDateMillis,
+                                        endDate = endDateMillis,
+                                        parkingType = selectedParkingType,
+                                        hasNotes = hasNotes,
+                                        hasImages = hasImages
+                                    )
                                 )
                                 onFilterClick()
                             },

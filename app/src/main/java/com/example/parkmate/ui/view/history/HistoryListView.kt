@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.*
@@ -125,6 +124,7 @@ fun HistoryListView(
             }
         }
 
+        // modal filtri
         if (showHistoryFiltersModal) {
             HistoryFiltersModal(
                 isVisible = showHistoryFiltersModal,

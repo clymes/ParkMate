@@ -1,10 +1,11 @@
 package com.example.parkmate.utils
 
+import com.example.parkmate.model.History
+import com.example.parkmate.model.HistoryFilters
 import com.example.parkmate.model.ParkingType
 import com.example.parkmate.model.VehicleType
-import com.example.parkmate.model.History
 
-object HistoryFilters {
+object HistoryFilterUtils {
     fun filterByName(items: List<History>, name: String?): List<History> {
         if (name.isNullOrBlank()) return items
         return items.filter { it.vehicleName.contains(name, ignoreCase = true) }
@@ -50,24 +51,17 @@ object HistoryFilters {
 
     fun applyAllFilters(
         items: List<History>,
-        name: String?,
-        plate: String?,
-        vehicleType: VehicleType?,
-        startDateMillis: Long?,
-        endDateMillis: Long?,
-        parkingType: ParkingType?,
-        hasNotes: Boolean = false,
-        hasImages: Boolean = false
+        filters: HistoryFilters
     ): List<History> {
         var filteredItems = items
-        filteredItems = filterByName(filteredItems, name)
-        filteredItems = filterByPlate(filteredItems, plate)
-        filteredItems = filterByVehicleType(filteredItems, vehicleType)
-        filteredItems = filterByStartDate(filteredItems, startDateMillis)
-        filteredItems = filterByEndDate(filteredItems, endDateMillis)
-        filteredItems = filterByParkingType(filteredItems, parkingType)
-        filteredItems = filterByHasNotes(filteredItems, hasNotes)
-        filteredItems = filterByHasImages(filteredItems, hasImages)
+        filteredItems = filterByName(filteredItems, filters.name)
+        filteredItems = filterByPlate(filteredItems, filters.plate)
+        filteredItems = filterByVehicleType(filteredItems, filters.vehicleType)
+        filteredItems = filterByStartDate(filteredItems, filters.startDate)
+        filteredItems = filterByEndDate(filteredItems, filters.endDate)
+        filteredItems = filterByParkingType(filteredItems, filters.parkingType)
+        filteredItems = filterByHasNotes(filteredItems, filters.hasNotes)
+        filteredItems = filterByHasImages(filteredItems, filters.hasImages)
         return filteredItems
     }
 }
