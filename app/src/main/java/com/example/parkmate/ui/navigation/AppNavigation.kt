@@ -3,6 +3,9 @@ package com.example.parkmate.ui.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -24,12 +27,16 @@ import com.example.parkmate.ui.view.parking.ParkingViewModel
 import com.example.parkmate.ui.view.history.HistoryListView
 import com.example.parkmate.ui.view.history.HistoryDetailView
 
+// ECCEZIONE in ParkingSummaryCard: li il navController viene chiamato con un sistema a parte
+val LocalNavController = compositionLocalOf<NavController> { error("No NavController provided") }
+
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val parkingViewModel: ParkingViewModel = viewModel()
 
-    NavHost(
+    CompositionLocalProvider(LocalNavController provides navController) {
+        NavHost(
         navController = navController,
         startDestination = HomeRoute,
         enterTransition = {
@@ -183,4 +190,5 @@ fun AppNavigation() {
             )
         }
     }
+}
 }

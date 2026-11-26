@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import com.example.parkmate.data.AppDatabase
 import com.example.parkmate.model.History
 import com.example.parkmate.model.HistoryFilters
-import com.example.parkmate.model.VehicleType
 import com.example.parkmate.utils.HistoryFilterUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,12 +38,11 @@ class HistoryViewModel : ViewModel() {
 
             val items = parkings.map { parking ->
                 val vehicle = vehicleMap[parking.vehicleId]
+                val location = locationMap[parking.locationId]
                 History(
                     parking = parking,
-                    vehicleName = vehicle?.name ?: "Veicolo eliminato",
-                    vehiclePlate = vehicle?.plate ?: "",
-                    vehicleType = vehicle?.type?.let { VehicleType.fromString(it) },
-                    locationAddress = locationMap[parking.locationId]?.address ?: "Indirizzo non disponibile"
+                    vehicle = vehicle,
+                    location = location
                 )
             }.sortedByDescending { it.parking.startTimestamp }
 
@@ -73,10 +71,8 @@ class HistoryViewModel : ViewModel() {
 
             History(
                 parking = parking,
-                vehicleName = vehicle?.let { "${it.name} - ${it.plate}" } ?: "Veicolo eliminato",
-                vehiclePlate = vehicle?.plate ?: "",
-                vehicleType = vehicle?.type?.let { VehicleType.fromString(it) },
-                locationAddress = location?.address ?: "Indirizzo non disponibile"
+                vehicle = vehicle,
+                location = location
             )
         }
     }

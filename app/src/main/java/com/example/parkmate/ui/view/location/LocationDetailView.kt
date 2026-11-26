@@ -288,7 +288,7 @@ fun LocationDetailView(
                     BackButton(onBackButtonClick = onBackButtonClick)
                 },
                 actions = {
-                    if (location != null) {
+                    if (location != null && !location!!.isDeleted) {
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
@@ -323,13 +323,15 @@ fun LocationDetailView(
                     showCenterPin = true
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                if (!location!!.isDeleted) {
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                Button(
-                    onClick = { showEditBottomSheet = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Modifica")
+                    Button(
+                        onClick = { showEditBottomSheet = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Modifica")
+                    }
                 }
             } else {
                 Text("Caricamento...")

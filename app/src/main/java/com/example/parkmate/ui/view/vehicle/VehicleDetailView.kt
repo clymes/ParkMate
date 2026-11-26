@@ -105,7 +105,7 @@ fun VehicleDetailView(
                     BackButton(onBackButtonClick = onBackButtonClick)
                 },
                 actions = {
-                    if (vehicle != null) {
+                    if (vehicle != null && !vehicle!!.isDeleted) {
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
@@ -249,7 +249,7 @@ fun VehicleDetailView(
                                     Text(
                                         text = if (currentVehicle.parked) "Parcheggiato" else "Non parcheggiato",
                                         style = MaterialTheme.typography.bodyLarge,
-                                        color = if (currentVehicle.parked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                        color = MaterialTheme.colorScheme.outline,
                                     )
                                 }
                             }
@@ -288,22 +288,15 @@ fun VehicleDetailView(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            if (vehicle != null && !vehicle!!.isDeleted) {
+                Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedButton(
-                onClick = { showEditBottomSheet = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = "Modifica")
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Button(
-                onClick = { /* TODO */ },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = "Parcheggia")
+                OutlinedButton(
+                    onClick = { showEditBottomSheet = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = "Modifica")
+                }
             }
         }
     }

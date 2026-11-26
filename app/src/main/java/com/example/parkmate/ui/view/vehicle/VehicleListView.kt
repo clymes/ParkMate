@@ -13,8 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.parkmate.ui.component.VehicleItem
+import com.example.parkmate.model.VehicleType
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.DetailButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,9 +69,12 @@ fun VehicleListView(
                         items = existingVehicleList,
                         key = { vehicle -> vehicle.id },
                     ) { vehicle ->
-                        VehicleItem(
-                            vehicle = vehicle,
-                            onVehicleDetailClick = { goToVehicleDetailView(vehicle.id) },
+                        val vehicleType = VehicleType.fromString(vehicle.type)
+                        DetailButton(
+                            title = vehicle.name,
+                            icon = vehicleType.icon,
+                            subtitle = viewModel.getVehicleSubtitle(vehicle),
+                            onClick = { goToVehicleDetailView(vehicle.id) },
                         )
                     }
                 }

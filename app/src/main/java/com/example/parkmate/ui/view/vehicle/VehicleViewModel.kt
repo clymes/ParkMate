@@ -29,6 +29,14 @@ class VehicleViewModel : ViewModel() {
         return type.displayName.uppercase()
     }
 
+    fun getVehicleSubtitle(vehicle: Vehicle): String {
+        return if (vehicle.parked) {
+            "${vehicle.plate} • Parcheggiato"
+        } else {
+            vehicle.plate
+        }
+    }
+
     fun addVehicle(
         context: Context,
         name: String,

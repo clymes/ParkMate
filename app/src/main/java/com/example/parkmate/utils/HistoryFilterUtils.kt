@@ -8,17 +8,19 @@ import com.example.parkmate.model.VehicleType
 object HistoryFilterUtils {
     fun filterByName(items: List<History>, name: String?): List<History> {
         if (name.isNullOrBlank()) return items
-        return items.filter { it.vehicleName.contains(name, ignoreCase = true) }
+        return items.filter { it.vehicle?.name?.contains(name, ignoreCase = true) == true }
     }
 
     fun filterByPlate(items: List<History>, plate: String?): List<History> {
         if (plate.isNullOrBlank()) return items
-        return items.filter { it.vehiclePlate.contains(plate, ignoreCase = true) }
+        return items.filter { it.vehicle?.plate?.contains(plate, ignoreCase = true) == true }
     }
 
     fun filterByVehicleType(items: List<History>, vehicleType: VehicleType?): List<History> {
         if (vehicleType == null) return items
-        return items.filter { it.vehicleType == vehicleType }
+        return items.filter { 
+            it.vehicle?.type?.let { type -> VehicleType.fromString(type) } == vehicleType 
+        }
     }
 
     fun filterByStartDate(items: List<History>, startDateMillis: Long?): List<History> {

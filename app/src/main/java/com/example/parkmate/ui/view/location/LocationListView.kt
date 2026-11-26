@@ -13,8 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.parkmate.ui.component.LocationItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.DetailButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,11 +70,11 @@ fun LocationListView(
                         items = existingLocationList,
                         key = { location -> location.id },
                     ) { location ->
-                        LocationItem(
-                            location = location,
-                            onLocationClick = {
-                                goToLocationDetailView(location.id)
-                            },
+                        DetailButton(
+                            title = location.name,
+                            icon = Icons.Default.LocationOn,
+                            subtitle = location.address,
+                            onClick = { goToLocationDetailView(location.id) },
                         )
                     }
                 }
