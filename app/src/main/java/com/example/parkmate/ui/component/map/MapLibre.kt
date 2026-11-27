@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.Location
+import com.example.parkmate.model.MapLibreParams
 import com.example.parkmate.ui.component.map.layers.ActiveParkingsLayer
 import com.example.parkmate.ui.component.map.layers.GpsTrackingLayer
 import com.example.parkmate.ui.component.map.layers.HeatmapLayer
@@ -30,6 +32,8 @@ import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.style.BaseStyle
+
+val LocalSharedMapLibre = compositionLocalOf<(@Composable (Modifier, MapLibreParams) -> Unit)?> { null }
 
 @Composable
 fun MapLibre(
@@ -62,6 +66,41 @@ fun MapLibre(
     initialCameraPosition: CameraPosition = CameraPosition(zoom = 15.0),
     onMapStateInit: (MapState) -> Unit = {}
 ) {
+    val params = MapLibreParams(
+        hasGps = hasGps,
+        showSavedLocations = showSavedLocations,
+        showActiveParkings = showActiveParkings,
+        showSearchBar = showSearchBar,
+        canReposition = canReposition,
+        showCenteredPointer = showCenteredPointer,
+        canPan = canPan,
+        showHeatmap = showHeatmap,
+        savedLocations = savedLocations,
+        activeParkings = activeParkings,
+        heatmapLocations = heatmapLocations,
+        searchQuery = searchQuery,
+        onSearchQueryChange = onSearchQueryChange,
+        searchResults = searchResults,
+        isDropdownExpanded = isDropdownExpanded,
+        onClearClick = onClearClick,
+        onSuggestionSelected = onSuggestionSelected,
+        initialCameraPosition = initialCameraPosition,
+        onMapStateInit = onMapStateInit
+    )
+
+    val sharedMap = LocalSharedMapLibre.current
+    if (sharedMap != null) {
+        sharedMap(modifier, params)
+    } else {
+        MapLibreInternal(modifier = modifier, params = params)
+    }
+}
+
+@Composable
+fun MapLibreInternal(
+    modifier: Modifier = Modifier,
+    params: MapLibreParams
+) {
     val locationProvider = rememberDefaultLocationProvider()
     val headingProvider = rememberDefaultHeadingProvider()
     val scope = rememberCoroutineScope()
@@ -72,28 +111,39 @@ fun MapLibre(
     )
 
     val mapState = rememberMapState(
-        baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/bright"),
-        initialCameraPosition = initialCameraPosition
+        baseStyle = BaseStyle.Uri("asset://map_style.json"),
+        initialCameraPosition = params.initialCameraPosition
     ) {
-        if (showActiveParkings) {
-            ActiveParkingsLayer(activeParkings = activeParkings)
+        if (params.showActiveParkings) {
+            ActiveParkingsLayer(activeParkings = params.activeParkings)
         }
         
-        if (showSavedLocations) {
-            SavedLocationsLayer(savedLocations = savedLocations)
+        if (params.showSavedLocations) {
+            SavedLocationsLayer(savedLocations = params.savedLocations)
         }
         
-        if (showHeatmap) {
-            HeatmapLayer(locations = heatmapLocations)
+        if (params.showHeatmap) {
+            HeatmapLayer(locations = params.heatmapLocations)
         }
 
-        if (hasGps) {
-            GpsTrackingLayer(locationState = locationState, isTracking = hasGps)
+        if (params.hasGps) {
+            GpsTrackingLayer(locationState = locationState, isTracking = params.hasGps)
         }
     }
 
+    LaunchedEffect(params.initialCameraPosition) {
+        mapState.animateCamera(
+            CameraUpdate(
+                center = params.initialCameraPosition.center,
+                zoom = params.initialCameraPosition.zoom,
+                bearing = params.initialCameraPosition.bearing,
+                pitch = params.initialCameraPosition.pitch
+            )
+        )
+    }
+
     LaunchedEffect(mapState) {
-        onMapStateInit(mapState)
+        params.onMapStateInit(mapState)
     }
 
     Box(
@@ -104,24 +154,24 @@ fun MapLibre(
         MaplibreMap(
             modifier = Modifier.fillMaxSize(),
             state = mapState,
-            interactions = if (canPan) MapInteractions.Standard else MapInteractions.None,
+            interactions = if (params.canPan) MapInteractions.Standard else MapInteractions.None,
             overlay = {}
         )
 
-        CenteredPointerOverlay(show = showCenteredPointer)
+        CenteredPointerOverlay(show = params.showCenteredPointer)
 
         SearchBarOverlay(
-            show = showSearchBar,
-            searchQuery = searchQuery,
-            onSearchQueryChange = onSearchQueryChange,
-            searchResults = searchResults,
-            isDropdownExpanded = isDropdownExpanded,
-            onClearClick = onClearClick,
-            onSuggestionSelected = onSuggestionSelected
+            show = params.showSearchBar,
+            searchQuery = params.searchQuery,
+            onSearchQueryChange = params.onSearchQueryChange,
+            searchResults = params.searchResults,
+            isDropdownExpanded = params.isDropdownExpanded,
+            onClearClick = params.onClearClick,
+            onSuggestionSelected = params.onSuggestionSelected
         )
 
         RepositionOverlay(
-            show = canReposition,
+            show = params.canReposition,
             onClick = {
                 locationState.lastLocation?.let { userLocation ->
                     scope.launch {

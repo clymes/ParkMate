@@ -5,6 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -26,8 +29,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.parkmate.ui.view.parking.ParkingViewModel
 import com.example.parkmate.ui.view.history.HistoryListView
 import com.example.parkmate.ui.view.history.HistoryDetailView
+import com.example.parkmate.model.MapLibreParams
+import com.example.parkmate.ui.component.map.MapLibreInternal
+import com.example.parkmate.ui.component.map.LocalSharedMapLibre
 
-// ECCEZIONE in ParkingSummaryCard: li il navController viene chiamato con un sistema a parte
+// ECCEZIONE in ParkingSummaryCard li il navController viene chiamato con un sistema a parte
 val LocalNavController = compositionLocalOf<NavController> { error("No NavController provided") }
 
 @Composable
@@ -35,7 +41,20 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val parkingViewModel: ParkingViewModel = viewModel()
 
-    CompositionLocalProvider(LocalNavController provides navController) {
+    // evita che la MapLibre si ricarichi ogni volta
+    val sharedMap = remember {
+        movableContentOf<Modifier, MapLibreParams> { modifier, params ->
+            MapLibreInternal(
+                modifier = modifier,
+                params = params
+            )
+        }
+    }
+
+    CompositionLocalProvider(
+        LocalNavController provides navController,
+        LocalSharedMapLibre provides sharedMap
+    ) {
         NavHost(
         navController = navController,
         startDestination = HomeRoute,
