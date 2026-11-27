@@ -60,7 +60,8 @@ fun HistoryDetailView(
                     parking = item.parking,
                     vehicle = item.vehicle,
                     location = item.location,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    realTime = true
                 )
             }
         }

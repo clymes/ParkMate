@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -12,13 +11,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.utils.PhotonFeature
 import com.example.parkmate.ui.component.BackButton
-import com.example.parkmate.ui.component.MapLibre
-import com.example.parkmate.ui.component.SearchTextInput
-import com.example.parkmate.ui.component.getMapState
+import com.example.parkmate.ui.component.map.MapLibre
 import com.example.parkmate.utils.getAddressFromCoords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.map.MapState
 import org.maplibre.spatialk.geojson.Position
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -34,7 +32,7 @@ fun LocationAddView(
     val scope = rememberCoroutineScope()
 
     var isTrackingLocation by remember { mutableStateOf(true) }
-    val mapState = getMapState(isTracking = isTrackingLocation)
+    var mapState by remember { mutableStateOf<MapState?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<PhotonFeature>>(emptyList()) }
     var isDropdownExpanded by remember { mutableStateOf(false) }
@@ -89,84 +87,44 @@ fun LocationAddView(
             ) {
                 MapLibre(
                     modifier = Modifier.fillMaxSize(),
-                    mapState = mapState,
-                    showCenterPin = true
-                )
-                
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp)
-                        .align(Alignment.TopCenter),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    SearchTextInput(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholderText = "Cerca indirizzo o luogo...",
-                        onClearClick = {
-                            searchQuery = ""
-                            searchResults = emptyList()
-                            isDropdownExpanded = false
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    hasGps = isTrackingLocation,
+                    showCenteredPointer = true,
+                    showSearchBar = true,
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = { searchQuery = it },
+                    searchResults = searchResults,
+                    isDropdownExpanded = isDropdownExpanded,
+                    onClearClick = {
+                        searchQuery = ""
+                        searchResults = emptyList()
+                        isDropdownExpanded = false
+                    },
+                    onSuggestionSelected = { feature, displayString ->
+                        isSelectingSuggestion = true
+                        searchQuery = displayString
+                        isDropdownExpanded = false
+                        searchResults = emptyList()
+                        focusManager.clearFocus()
 
-                    if (isDropdownExpanded && searchResults.isNotEmpty()) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 250.dp),
-                            shape = MaterialTheme.shapes.medium,
-                            shadowElevation = 6.dp,
-                            tonalElevation = 2.dp
-                        ) {
-                            Column {
-                                searchResults.forEachIndexed { index, feature ->
-                                    val displayString = feature.toDisplayString()
-                                    if (displayString.isNotBlank()) {
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    text = displayString,
-                                                    style = MaterialTheme.typography.bodyMedium
-                                                )
-                                            },
-                                            onClick = {
-                                                isSelectingSuggestion = true
-                                                searchQuery = displayString
-                                                isDropdownExpanded = false
-                                                searchResults = emptyList()
-
-                                                focusManager.clearFocus()
-
-                                                val lat = feature.lat
-                                                val long = feature.long
-                                                if (lat != null && long != null) {
-                                                    isTrackingLocation = false // Disable tracking to allow panning to selected location
-                                                    scope.launch {
-                                                        mapState.animateCamera(
-                                                            CameraUpdate(
-                                                                center = Position(
-                                                                    longitude = long,
-                                                                    latitude = lat
-                                                                ),
-                                                                zoom = 15.0
-                                                            )
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        )
-                                        if (index < searchResults.lastIndex) {
-                                            HorizontalDivider(thickness = 0.5.dp)
-                                        }
-                                    }
-                                }
+                        val lat = feature.lat
+                        val long = feature.long
+                        if (lat != null && long != null) {
+                            isTrackingLocation = false // Disable tracking to allow panning to selected location
+                            scope.launch {
+                                mapState?.animateCamera(
+                                    CameraUpdate(
+                                        center = Position(
+                                            longitude = long,
+                                            latitude = lat
+                                        ),
+                                        zoom = 15.0
+                                    )
+                                )
                             }
                         }
-                    }
-                }
+                    },
+                    onMapStateInit = { mapState = it }
+                )
             }
             OutlinedTextField(
                 value = locationName,
@@ -181,13 +139,14 @@ fun LocationAddView(
                 onClick = {
                     geocodedAddress = "Caricamento in corso..."
 
-                    val lat = mapState.cameraPosition.center.latitude
-                    val long = mapState.cameraPosition.center.longitude
+                    val centerLat = mapState?.cameraPosition?.center?.latitude
+                    val centerLong = mapState?.cameraPosition?.center?.longitude
+                    if (centerLat == null || centerLong == null) return@Button
 
                     scope.launch {
-                        val addressString = getAddressFromCoords(context, lat, long)
+                        val addressString = getAddressFromCoords(context, centerLat, centerLong)
                         geocodedAddress = addressString
-                        Log.d("LocationAddView", "Nome: $locationName | Lat: $lat, Long: $long | Indirizzo: $addressString")
+                        Log.d("LocationAddView", "Nome: $locationName | Lat: $centerLat, Long: $centerLong | Indirizzo: $addressString")
                     }
 
                     showCheckInfoModal = true
@@ -202,11 +161,13 @@ fun LocationAddView(
             isVisible = showCheckInfoModal,
             onDismiss = { showCheckInfoModal = false },
             onConfirm = {
+                val centerLat = mapState?.cameraPosition?.center?.latitude ?: 0.0
+                val centerLong = mapState?.cameraPosition?.center?.longitude ?: 0.0
                 viewModel.addLocation(
                     context = context,
                     name = locationName.ifBlank { "Posizione senza nome" },
-                    lat = mapState.cameraPosition.center.latitude.toFloat(),
-                    long = mapState.cameraPosition.center.longitude.toFloat(),
+                    lat = centerLat.toFloat(),
+                    long = centerLong.toFloat(),
                     address = geocodedAddress
                 )
                 showCheckInfoModal = false

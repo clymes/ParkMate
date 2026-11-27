@@ -39,7 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
-import com.example.parkmate.ui.component.MapLibre
+import com.example.parkmate.ui.component.map.MapLibre
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -175,7 +175,9 @@ fun HomeView(
                 MapLibre(
                     modifier = Modifier
                         .weight(1f),
-                    mapState = com.example.parkmate.ui.component.getMapState(activeParkings = activeParkingLocations)
+                    hasGps = true,
+                    showActiveParkings = true,
+                    activeParkings = activeParkingLocations
                 )
 
                 if (activeParkingList.isNotEmpty()) {

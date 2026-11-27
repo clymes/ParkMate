@@ -80,6 +80,7 @@ class ParkingViewModel(
                 if (parking.isActive()) {
                     db.vehicleDao().updateParkedStatus(vehicleId, true)
                 }
+                clearSelection()
                 onSuccess()
             }
         }

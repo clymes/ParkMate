@@ -68,6 +68,7 @@ fun ActiveParkingsView(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(horizontal = 8.dp),
+                        realTime = true,
                         actionButton = {
                             Button(
                                 onClick = {

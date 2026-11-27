@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DateRange
@@ -42,12 +42,10 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,15 +57,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.example.parkmate.model.ParkingType
 import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.CheckInfoModal
 import com.example.parkmate.ui.component.ExpandableImage
 import com.example.parkmate.ui.component.SliderCarousel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 private enum class PickerType {
     NONE, START_DATE, START_TIME, END_DATE, END_TIME
@@ -82,19 +84,25 @@ fun ParkingInfoView(
     viewModel: ParkingViewModel
 ) {
     val parking = ParkingType.fromString(parkingType)
-    var hourlyRate by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
+    var hourlyRate by remember {
+        mutableStateOf(viewModel.hourlyRate?.let { if (it > 0) it.toString() else "" } ?: "")
+    }
+    var note by remember { mutableStateOf(viewModel.notes) }
 
-    val now = Calendar.getInstance()
-    var selectedStartDate by remember { mutableStateOf<Long?>(now.timeInMillis) }
-    var selectedStartTime by remember { mutableStateOf<Pair<Int, Int>?>(Pair(now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE))) }
+    var selectedStartTimestamp by remember {
+        mutableStateOf(if (viewModel.startTimestamp > 0L) viewModel.startTimestamp else System.currentTimeMillis())
+    }
+    var selectedEndTimestamp by remember {
+        mutableStateOf(viewModel.endTimestamp)
+    }
 
-    var selectedEndDate by remember { mutableStateOf<Long?>(null) }
-    var selectedEndTime by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var tempDateMillis by remember { mutableStateOf<Long?>(null) }
 
     // galleria foto
     val context = LocalContext.current
-    var selectedImageUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var selectedImageUris by remember {
+        mutableStateOf<List<Uri>>(viewModel.imageUris.map { it.toUri() })
+    }
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(5)
     ) { uris: List<Uri> ->
@@ -135,11 +143,11 @@ fun ParkingInfoView(
         selectedImageBitmaps = bitmaps
     }
 
-    val startDateTimeText = formatDateTime(selectedStartDate, selectedStartTime)
-    val endDateTimeText = formatDateTime(selectedEndDate, selectedEndTime)
+    val startDateTimeText = formatDateTime(selectedStartTimestamp)
+    val endDateTimeText = formatDateTime(selectedEndTimestamp)
 
-    val isStartDateValid = selectedStartDate != null && selectedStartTime != null
-    val isEndDateValid = !parking.requiresEndTime || (selectedEndDate != null && selectedEndTime != null)
+    val isStartDateValid = selectedStartTimestamp > 0L
+    val isEndDateValid = !parking.requiresEndTime || (selectedEndTimestamp != null && selectedEndTimestamp!! > 0L)
     val isHourlyRateValid = !parking.hasHourlyRate || hourlyRate.isNotBlank()
 
     val isFormValid = isStartDateValid && isEndDateValid && isHourlyRateValid
@@ -196,9 +204,10 @@ fun ParkingInfoView(
                 }
 
                 val isEndTimeRequired = parking.requiresEndTime
-                var endTimeLabel = "Scadenza (Data e Ora) (opzionale)"
-                if (isEndTimeRequired) {
-                    endTimeLabel = "Scadenza (Data e Ora) *"
+                val endTimeLabel = if (isEndTimeRequired) {
+                    "Scadenza (Data e Ora) *"
+                } else {
+                    "Scadenza (Data e Ora) (opzionale)"
                 }
 
                 OutlinedTextField(
@@ -248,8 +257,8 @@ fun ParkingInfoView(
 
             Button(
                 onClick = {
-                    viewModel.startTimestamp = selectedStartDate ?: 0L
-                    viewModel.endTimestamp = selectedEndDate
+                    viewModel.startTimestamp = selectedStartTimestamp
+                    viewModel.endTimestamp = selectedEndTimestamp
                     viewModel.hourlyRate = hourlyRate.toDoubleOrNull()
                     viewModel.notes = note
                     viewModel.imageUris = selectedImageUris.map { it.toString() }
@@ -323,25 +332,31 @@ fun ParkingInfoView(
     }
 
     when (activePicker) {
-        PickerType.START_DATE, PickerType.END_DATE -> {
-            val datePickerState = rememberDatePickerState()
+        PickerType.START_DATE -> {
+            val initialUtcMillis = remember(selectedStartTimestamp) {
+                getUtcDateMillisFromLocalTimestamp(selectedStartTimestamp)
+            }
+            val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtcMillis)
             DatePickerDialog(
-                onDismissRequest = { activePicker = PickerType.NONE },
+                onDismissRequest = {
+                    activePicker = PickerType.NONE
+                    tempDateMillis = null
+                },
                 confirmButton = {
                     TextButton(onClick = {
-                        if (activePicker == PickerType.START_DATE) {
-                            selectedStartDate = datePickerState.selectedDateMillis
-                            activePicker = PickerType.START_TIME
-                        } else {
-                            selectedEndDate = datePickerState.selectedDateMillis
-                            activePicker = PickerType.END_TIME
+                        datePickerState.selectedDateMillis?.let {
+                            tempDateMillis = it
                         }
+                        activePicker = PickerType.START_TIME
                     }) {
                         Text("OK")
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { activePicker = PickerType.NONE }) {
+                    TextButton(onClick = {
+                        activePicker = PickerType.NONE
+                        tempDateMillis = null
+                    }) {
                         Text("Annulla")
                     }
                 }
@@ -349,24 +364,112 @@ fun ParkingInfoView(
                 DatePicker(state = datePickerState)
             }
         }
-        PickerType.START_TIME, PickerType.END_TIME -> {
-            val timePickerState = rememberTimePickerState()
-            AlertDialog(
-                onDismissRequest = { activePicker = PickerType.NONE },
+        PickerType.END_DATE -> {
+            val baseTimestamp = selectedEndTimestamp ?: selectedStartTimestamp
+            val initialUtcMillis = remember(baseTimestamp) {
+                getUtcDateMillisFromLocalTimestamp(baseTimestamp)
+            }
+            val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtcMillis)
+            DatePickerDialog(
+                onDismissRequest = {
+                    activePicker = PickerType.NONE
+                    tempDateMillis = null
+                },
                 confirmButton = {
                     TextButton(onClick = {
-                        if (activePicker == PickerType.START_TIME) {
-                            selectedStartTime = Pair(timePickerState.hour, timePickerState.minute)
-                        } else {
-                            selectedEndTime = Pair(timePickerState.hour, timePickerState.minute)
+                        datePickerState.selectedDateMillis?.let {
+                            tempDateMillis = it
                         }
-                        activePicker = PickerType.NONE
+                        activePicker = PickerType.END_TIME
                     }) {
                         Text("OK")
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { activePicker = PickerType.NONE }) {
+                    TextButton(onClick = {
+                        activePicker = PickerType.NONE
+                        tempDateMillis = null
+                    }) {
+                        Text("Annulla")
+                    }
+                }
+            ) {
+                DatePicker(state = datePickerState)
+            }
+        }
+        PickerType.START_TIME -> {
+            val (initialHour, initialMinute) = remember(selectedStartTimestamp) {
+                getHourAndMinuteFromLocalTimestamp(selectedStartTimestamp)
+            }
+            val timePickerState = rememberTimePickerState(
+                initialHour = initialHour,
+                initialMinute = initialMinute
+            )
+            AlertDialog(
+                onDismissRequest = {
+                    activePicker = PickerType.NONE
+                    tempDateMillis = null
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val baseDateMillis = tempDateMillis ?: getUtcDateMillisFromLocalTimestamp(selectedStartTimestamp)
+                        selectedStartTimestamp = combineDateAndTime(
+                            baseDateMillis,
+                            timePickerState.hour,
+                            timePickerState.minute
+                        )
+                        activePicker = PickerType.NONE
+                        tempDateMillis = null
+                    }) {
+                        Text("OK")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        activePicker = PickerType.NONE
+                        tempDateMillis = null
+                    }) {
+                        Text("Annulla")
+                    }
+                },
+                text = {
+                    TimePicker(state = timePickerState)
+                }
+            )
+        }
+        PickerType.END_TIME -> {
+            val baseTimestamp = selectedEndTimestamp ?: selectedStartTimestamp
+            val (initialHour, initialMinute) = remember(baseTimestamp) {
+                getHourAndMinuteFromLocalTimestamp(baseTimestamp)
+            }
+            val timePickerState = rememberTimePickerState(
+                initialHour = initialHour,
+                initialMinute = initialMinute
+            )
+            AlertDialog(
+                onDismissRequest = {
+                    activePicker = PickerType.NONE
+                    tempDateMillis = null
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val baseDateMillis = tempDateMillis ?: getUtcDateMillisFromLocalTimestamp(baseTimestamp)
+                        selectedEndTimestamp = combineDateAndTime(
+                            baseDateMillis,
+                            timePickerState.hour,
+                            timePickerState.minute
+                        )
+                        activePicker = PickerType.NONE
+                        tempDateMillis = null
+                    }) {
+                        Text("OK")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        activePicker = PickerType.NONE
+                        tempDateMillis = null
+                    }) {
                         Text("Annulla")
                     }
                 },
@@ -379,24 +482,65 @@ fun ParkingInfoView(
     }
 }
 
-private fun formatDateTime(dateMillis: Long?, time: Pair<Int, Int>?): String {
-    if (dateMillis == null || time == null) {
+private fun getUtcDateMillisFromLocalTimestamp(localTimestamp: Long): Long {
+    val localCal = Calendar.getInstance().apply {
+        timeInMillis = localTimestamp
+    }
+    val year = localCal.get(Calendar.YEAR)
+    val month = localCal.get(Calendar.MONTH)
+    val day = localCal.get(Calendar.DAY_OF_MONTH)
+
+    val utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(Calendar.YEAR, year)
+        set(Calendar.MONTH, month)
+        set(Calendar.DAY_OF_MONTH, day)
+    }
+    return utcCal.timeInMillis
+}
+
+private fun combineDateAndTime(utcDateMillis: Long, hour: Int, minute: Int): Long {
+    val utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        timeInMillis = utcDateMillis
+    }
+    val year = utcCal.get(Calendar.YEAR)
+    val month = utcCal.get(Calendar.MONTH)
+    val day = utcCal.get(Calendar.DAY_OF_MONTH)
+
+    val localCal = Calendar.getInstance().apply {
+        set(Calendar.YEAR, year)
+        set(Calendar.MONTH, month)
+        set(Calendar.DAY_OF_MONTH, day)
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, minute)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    return localCal.timeInMillis
+}
+
+private fun getHourAndMinuteFromLocalTimestamp(localTimestamp: Long): Pair<Int, Int> {
+    val cal = Calendar.getInstance().apply {
+        timeInMillis = localTimestamp
+    }
+    return Pair(cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
+}
+
+private fun formatDateTime(timestamp: Long?): String {
+    if (timestamp == null || timestamp <= 0L) {
         return ""
     }
-    val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-    val dateString = sdf.format(Date(dateMillis))
-    val timeString = String.format(Locale.getDefault(), "%02d:%02d", time.first, time.second)
-    return "$dateString $timeString"
+    val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+    return sdf.format(Date(timestamp))
 }
 
 @Preview(showBackground = true)
 @Composable
 fun ParkingInfoViewPreview() {
+    val viewModel = remember { ParkingViewModel() }
     ParkingInfoView(
         onBackButtonClick = {},
         onNextButtonClick = {},
-        viewModel = ParkingViewModel()
+        viewModel = viewModel
     )
 }
-
-

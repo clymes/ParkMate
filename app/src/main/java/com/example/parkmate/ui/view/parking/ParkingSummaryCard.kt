@@ -15,19 +15,28 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.example.parkmate.model.ParkingType
+import com.example.parkmate.utils.ParkingHelper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.example.parkmate.model.Location
@@ -53,6 +62,7 @@ fun ParkingSummaryCard(
     vehicle: Vehicle?,
     location: Location?,
     modifier: Modifier = Modifier,
+    realTime: Boolean = false,
     actionButton: @Composable (() -> Unit)? = null
 ) {
     val imageUris = remember(parking.imageUri) {
@@ -69,6 +79,7 @@ fun ParkingSummaryCard(
         notes = parking.notes,
         imageUris = imageUris,
         modifier = modifier,
+        realTime = realTime,
         actionButton = actionButton
     )
 }
@@ -84,6 +95,7 @@ fun ParkingSummaryCard(
     notes: String?,
     imageUris: List<String>,
     modifier: Modifier = Modifier,
+    realTime: Boolean = false,
     actionButton: @Composable (() -> Unit)? = null
 ) {
     val navController = LocalNavController.current
@@ -99,19 +111,19 @@ fun ParkingSummaryCard(
     val formattedEndDate = if (endTimestamp != null && endTimestamp > 0L) {
         dateFormat.format(Date(endTimestamp))
     } else {
-        "nessuno"
+        "Nessuna"
     }
 
-    val formattedRate = if (hourlyRate != null) {
-        "€ $hourlyRate/h"
+    val formattedHourlyRate = if (hourlyRate != null) {
+        String.format(Locale.ITALIAN, "%.2f€/h", hourlyRate)
     } else {
-        "nessuno"
+        "Nessuna"
     }
 
     val formattedNotes = if (!notes.isNullOrBlank()) {
         notes
     } else {
-        "nessuno"
+        "Nessuna"
     }
 
     var selectedImageBitmaps by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
@@ -158,10 +170,110 @@ fun ParkingSummaryCard(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SummaryItem(
-                    label = "Tipo Parcheggio",
-                    value = if (!parkingType.isNullOrBlank()) parkingType else "N/A"
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            text = buildAnnotatedString {
+                                append("Parcheggio ")
+                                withStyle(
+                                    SpanStyle(fontWeight = FontWeight.Bold)
+                                ) {
+                                    append(if (!parkingType.isNullOrBlank()) parkingType else "N/A")
+                                }
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        val typeEnum = ParkingType.fromString(parkingType)
+                        when (typeEnum) {
+                            ParkingType.FREE -> {
+                                HorizontalDivider(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+                                )
+                            }
+                            ParkingType.HOURLY_PAID -> {
+                                val costText = if (realTime) {
+                                    val liveCost = ParkingHelper.getCostCompose(
+                                        startTimestamp = startTimestamp,
+                                        endTimestamp = endTimestamp,
+                                        hourlyRate = hourlyRate?.toFloat() ?: 0f
+                                    )
+                                    String.format(Locale.ITALIAN, "%.2f€", liveCost)
+                                } else {
+                                    ParkingHelper.getFixedCost(
+                                        startTimestamp = startTimestamp,
+                                        endTimestamp = endTimestamp,
+                                        hourlyRate = hourlyRate?.toFloat() ?: 0f
+                                    )
+                                }
+                                Text(
+                                    text = costText,
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                                )
+                            }
+                            ParkingType.FIXED -> {
+                                val remainingTimeText = if (realTime) {
+                                    ParkingHelper.getRemainingTimeCompose(
+                                        startTimestamp = startTimestamp,
+                                        endTimestamp = endTimestamp
+                                    )
+                                } else {
+                                    ParkingHelper.getFixedRemainingTime(
+                                        startTimestamp = startTimestamp,
+                                        endTimestamp = endTimestamp
+                                    )
+                                }
+                                Text(
+                                    text = remainingTimeText,
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (typeEnum == ParkingType.HOURLY_PAID || hourlyRate != null) {
+                            Text(
+                                text = "Tariffa oraria: $formattedHourlyRate",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.Gray
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                        Text(
+                            text = "Inizio: $formattedStartDate",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.Gray
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Fine: $formattedEndDate",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.Gray
+                        )
+                    }
+                }
 
                 if (vehicle != null) {
                     VehicleItem(
@@ -193,9 +305,6 @@ fun ParkingSummaryCard(
                     )
                 }
 
-                SummaryItem(label = "Data inizio", value = formattedStartDate)
-                SummaryItem(label = "Data fine", value = formattedEndDate)
-                SummaryItem(label = "Tariffa oraria", value = formattedRate)
                 SummaryItem(label = "Note", value = formattedNotes)
 
                 if (selectedImageBitmaps.isNotEmpty()) {
@@ -233,16 +342,34 @@ fun ParkingSummaryCard(
 }
 
 @Composable
-fun SummaryItem(label: String, value: String) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary
+fun SummaryItem(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge
-        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

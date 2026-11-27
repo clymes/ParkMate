@@ -43,8 +43,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.Location
 import com.example.parkmate.ui.component.BackButton
-import com.example.parkmate.ui.component.MapLibre
-import com.example.parkmate.ui.component.SearchTextInput
+import com.example.parkmate.ui.component.map.MapLibre
 import com.example.parkmate.utils.PhotonFeature
 import com.example.parkmate.utils.getAddressFromCoords
 import kotlinx.coroutines.delay
@@ -52,8 +51,6 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -106,15 +103,9 @@ fun LocationDetailView(
         var isDropdownExpanded by remember { mutableStateOf(false) }
         var isSelectingSuggestion by remember { mutableStateOf(false) }
         var isSaving by remember { mutableStateOf(false) }
+        var editMapState by remember { mutableStateOf<MapState?>(null) }
 
         val focusManager = LocalFocusManager.current
-        val editMapState = rememberMapState(
-            baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/bright"),
-            initialCameraPosition = CameraPosition(
-                center = Position(location!!.long.toDouble(), location!!.lat.toDouble()),
-                zoom = 15.0
-            )
-        )
 
         LaunchedEffect(searchQuery) {
             if (isSelectingSuggestion) {
@@ -167,82 +158,46 @@ fun LocationDetailView(
                 ) {
                     MapLibre(
                         modifier = Modifier.fillMaxSize(),
-                        mapState = editMapState,
-                        showCenterPin = true
-                    )
+                        showCenteredPointer = true,
+                        showSearchBar = true,
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = { searchQuery = it },
+                        searchResults = searchResults,
+                        isDropdownExpanded = isDropdownExpanded,
+                        onClearClick = {
+                            searchQuery = ""
+                            searchResults = emptyList()
+                            isDropdownExpanded = false
+                        },
+                        onSuggestionSelected = { feature, displayString ->
+                            isSelectingSuggestion = true
+                            searchQuery = displayString
+                            isDropdownExpanded = false
+                            searchResults = emptyList()
+                            focusManager.clearFocus()
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp)
-                            .align(Alignment.TopCenter),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        SearchTextInput(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholderText = "Cerca indirizzo o luogo...",
-                            onClearClick = {
-                                searchQuery = ""
-                                searchResults = emptyList()
-                                isDropdownExpanded = false
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        if (isDropdownExpanded && searchResults.isNotEmpty()) {
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 200.dp),
-                                shape = MaterialTheme.shapes.medium,
-                                shadowElevation = 6.dp,
-                                tonalElevation = 2.dp
-                            ) {
-                                Column {
-                                    searchResults.forEachIndexed { index, feature ->
-                                        val displayString = feature.toDisplayString()
-                                        if (displayString.isNotBlank()) {
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(
-                                                        text = displayString,
-                                                        style = MaterialTheme.typography.bodyMedium
-                                                    )
-                                                },
-                                                onClick = {
-                                                    isSelectingSuggestion = true
-                                                    searchQuery = displayString
-                                                    isDropdownExpanded = false
-                                                    searchResults = emptyList()
-                                                    focusManager.clearFocus()
-
-                                                    val lat = feature.lat
-                                                    val long = feature.long
-                                                    if (lat != null && long != null) {
-                                                        scope.launch {
-                                                            editMapState.animateCamera(
-                                                                CameraUpdate(
-                                                                    center = Position(
-                                                                        longitude = long,
-                                                                        latitude = lat
-                                                                    ),
-                                                                    zoom = 15.0
-                                                                )
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            )
-                                            if (index < searchResults.lastIndex) {
-                                                HorizontalDivider(thickness = 0.5.dp)
-                                            }
-                                        }
-                                    }
+                            val lat = feature.lat
+                            val long = feature.long
+                            if (lat != null && long != null) {
+                                scope.launch {
+                                    editMapState?.animateCamera(
+                                        CameraUpdate(
+                                            center = Position(
+                                                longitude = long,
+                                                latitude = lat
+                                            ),
+                                            zoom = 15.0
+                                        )
+                                    )
                                 }
                             }
-                        }
-                    }
+                        },
+                        initialCameraPosition = CameraPosition(
+                            center = Position(location!!.long.toDouble(), location!!.lat.toDouble()),
+                            zoom = 15.0
+                        ),
+                        onMapStateInit = { editMapState = it }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -251,17 +206,21 @@ fun LocationDetailView(
                     onClick = {
                         if (isSaving) return@Button
                         isSaving = true
-                        val newLat = editMapState.cameraPosition.center.latitude
-                        val newLong = editMapState.cameraPosition.center.longitude
+                        val centerLat = editMapState?.cameraPosition?.center?.latitude
+                        val centerLong = editMapState?.cameraPosition?.center?.longitude
+                        if (centerLat == null || centerLong == null) {
+                            isSaving = false
+                            return@Button
+                        }
 
                         scope.launch {
-                            val newAddress = getAddressFromCoords(context, newLat, newLong)
+                            val newAddress = getAddressFromCoords(context, centerLat, centerLong)
                             viewModel.updateLocation(
                                 context = context,
                                 id = location!!.id,
                                 name = editName.ifBlank { "Posizione senza nome" },
-                                lat = newLat.toFloat(),
-                                long = newLong.toFloat(),
+                                lat = centerLat.toFloat(),
+                                long = centerLong.toFloat(),
                                 address = newAddress
                             )
                             sheetState.hide()
@@ -318,9 +277,12 @@ fun LocationDetailView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    mapState = getStaticMapState(location!!),
-                    interactions = org.maplibre.compose.interaction.MapInteractions.None,
-                    showCenterPin = true
+                    showCenteredPointer = true,
+                    canPan = false,
+                    initialCameraPosition = CameraPosition(
+                        center = Position(location!!.long.toDouble(), location!!.lat.toDouble()),
+                        zoom = 15.0
+                    )
                 )
 
                 if (!location!!.isDeleted) {
@@ -340,24 +302,4 @@ fun LocationDetailView(
     }
 }
 
-@Composable
-private fun getStaticMapState(location: Location): MapState {
-    val mapState = rememberMapState(
-        baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/bright"),
-        initialCameraPosition = CameraPosition(
-            center = Position(location.long.toDouble(), location.lat.toDouble()),
-            zoom = 15.0
-        )
-    )
 
-    LaunchedEffect(location.lat, location.long) {
-        mapState.animateCamera(
-            CameraUpdate(
-                center = Position(location.long.toDouble(), location.lat.toDouble()),
-                zoom = 15.0
-            )
-        )
-    }
-
-    return mapState
-}
