@@ -27,7 +27,7 @@ data class LocationDetailRoute(val locationId: Int)
 
 //PARCHEGGIO
 @Serializable
-object ActiveParkingsRoute
+data class ActiveParkingsRoute(val initialPage: Int = 0)
 @Serializable
 object ParkingLocationRoute
 @Serializable

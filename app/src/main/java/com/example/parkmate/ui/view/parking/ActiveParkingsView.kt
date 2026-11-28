@@ -25,6 +25,7 @@ import com.example.parkmate.ui.view.home.HomeViewModel
 @Composable
 fun ActiveParkingsView(
     onBackButtonClick: () -> Unit,
+    initialPage: Int = 0,
     viewModel: HomeViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -56,7 +57,8 @@ fun ActiveParkingsView(
             } else {
                 ItemCarousel(
                     items = activeParkings,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    initialPage = initialPage
                 ) { parking ->
                     val vehicle = vehicles.find { it.id == parking.vehicleId }
                     val location = locations.find { it.id == parking.locationId }

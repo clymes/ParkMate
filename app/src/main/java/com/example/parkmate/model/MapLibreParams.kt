@@ -26,5 +26,6 @@ data class MapLibreParams(
     val onSuggestionSelected: (PhotonFeature, String) -> Unit = { _, _ -> },
     
     val initialCameraPosition: CameraPosition = CameraPosition(zoom = 15.0),
-    val onMapStateInit: (MapState) -> Unit = {}
+    val onMapStateInit: (MapState) -> Unit = {},
+    val onActiveParkingClick: (Int) -> Unit = {}
 )

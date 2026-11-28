@@ -88,7 +88,7 @@ fun AppNavigation() {
                 goToVehicleListView = { navController.navigate(VehicleListRoute) },
                 goToLocationListView = { navController.navigate(LocationListRoute) },
                 goToParkingLocationView = { navController.navigate(ParkingLocationRoute) },
-                goToActiveParkingsView = { navController.navigate(ActiveParkingsRoute) },
+                goToActiveParkingsView = { initialPage -> navController.navigate(ActiveParkingsRoute(initialPage)) },
                 goToHistoryListView = { navController.navigate(HistoryListRoute) }
             )
         }
@@ -108,9 +108,11 @@ fun AppNavigation() {
             )
         }
 
-        composable<ActiveParkingsRoute> {
+        composable<ActiveParkingsRoute> { backStackEntry ->
+            val route: ActiveParkingsRoute = backStackEntry.toRoute()
             ActiveParkingsView(
-                onBackButtonClick = { navController.popBackStack() }
+                onBackButtonClick = { navController.popBackStack() },
+                initialPage = route.initialPage
             )
         }
 

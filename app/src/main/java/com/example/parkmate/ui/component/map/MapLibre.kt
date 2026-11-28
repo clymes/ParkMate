@@ -64,7 +64,8 @@ fun MapLibre(
     
     // Callbacks e stati
     initialCameraPosition: CameraPosition = CameraPosition(zoom = 15.0),
-    onMapStateInit: (MapState) -> Unit = {}
+    onMapStateInit: (MapState) -> Unit = {},
+    onActiveParkingClick: (Int) -> Unit = {}
 ) {
     val params = MapLibreParams(
         hasGps = hasGps,
@@ -85,7 +86,8 @@ fun MapLibre(
         onClearClick = onClearClick,
         onSuggestionSelected = onSuggestionSelected,
         initialCameraPosition = initialCameraPosition,
-        onMapStateInit = onMapStateInit
+        onMapStateInit = onMapStateInit,
+        onActiveParkingClick = onActiveParkingClick
     )
 
     val sharedMap = LocalSharedMapLibre.current
@@ -114,12 +116,15 @@ fun MapLibreInternal(
         baseStyle = BaseStyle.Uri("asset://map_style.json"),
         initialCameraPosition = params.initialCameraPosition
     ) {
-        if (params.showActiveParkings) {
-            ActiveParkingsLayer(activeParkings = params.activeParkings)
-        }
-        
         if (params.showSavedLocations) {
             SavedLocationsLayer(savedLocations = params.savedLocations)
+        }
+        
+        if (params.showActiveParkings) {
+            ActiveParkingsLayer(
+                activeParkings = params.activeParkings,
+                onParkingClick = params.onActiveParkingClick
+            )
         }
         
         if (params.showHeatmap) {

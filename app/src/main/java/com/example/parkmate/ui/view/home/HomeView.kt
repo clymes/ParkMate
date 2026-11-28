@@ -47,7 +47,7 @@ fun HomeView(
     goToVehicleListView: () -> Unit,
     goToLocationListView: () -> Unit,
     goToParkingLocationView: () -> Unit,
-    goToActiveParkingsView: () -> Unit,
+    goToActiveParkingsView: (Int) -> Unit,
     goToHistoryListView: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
@@ -177,7 +177,15 @@ fun HomeView(
                         .weight(1f),
                     hasGps = true,
                     showActiveParkings = true,
-                    activeParkings = activeParkingLocations
+                    activeParkings = activeParkingLocations,
+                    showSavedLocations = true,
+                    savedLocations = locations.filter { loc -> activeParkingLocations.none { it.id == loc.id } },
+                    onActiveParkingClick = { locationId ->
+                        val parkingIndex = activeParkingList.indexOfFirst { it.locationId == locationId }
+                        if (parkingIndex != -1) {
+                            goToActiveParkingsView(parkingIndex)
+                        }
+                    }
                 )
 
                 if (activeParkingList.isNotEmpty()) {
@@ -185,7 +193,7 @@ fun HomeView(
                     val text = if (count == 1) "1 parcheggio" else "$count parcheggi"
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(
-                        onClick = goToActiveParkingsView,
+                        onClick = { goToActiveParkingsView(0) },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(text = text)
@@ -211,7 +219,7 @@ fun HomeViewPreview() {
         goToVehicleListView = {},
         goToLocationListView = {},
         goToParkingLocationView = {},
-        goToActiveParkingsView = {},
+        goToActiveParkingsView = { _ -> },
         goToHistoryListView = {}
     )
 }
