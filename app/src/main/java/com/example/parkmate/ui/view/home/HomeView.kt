@@ -179,7 +179,7 @@ fun HomeView(
                     showActiveParkings = true,
                     activeParkings = activeParkingLocations,
                     showSavedLocations = true,
-                    savedLocations = locations.filter { loc -> activeParkingLocations.none { it.id == loc.id } },
+                    savedLocations = locations.filter { loc -> !loc.isTemp && activeParkingLocations.none { it.id == loc.id } },
                     onActiveParkingClick = { locationId ->
                         val parkingIndex = activeParkingList.indexOfFirst { it.locationId == locationId }
                         if (parkingIndex != -1) {

@@ -247,7 +247,7 @@ fun LocationDetailView(
                     BackButton(onBackButtonClick = onBackButtonClick)
                 },
                 actions = {
-                    if (location != null && !location!!.isDeleted) {
+                    if (location != null && !location!!.isDeleted && !location!!.isTemp) {
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
@@ -267,8 +267,9 @@ fun LocationDetailView(
                 .padding(16.dp)
         ) {
             if (location != null) {
+                val displayName = location!!.name.ifBlank { "Nessun nome" } + if (location!!.isDeleted) " (eliminato)" else ""
                 Text(
-                    text = location!!.name.ifBlank { "Nessun nome" },
+                    text = displayName,
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
@@ -285,7 +286,7 @@ fun LocationDetailView(
                     )
                 )
 
-                if (!location!!.isDeleted) {
+                if (!location!!.isDeleted && !location!!.isTemp) {
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Button(

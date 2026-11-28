@@ -152,8 +152,22 @@ fun AppNavigation() {
         }
         composable<LocationAddRoute> {
             LocationAddView(
+                isTemp = false,
                 onBackButtonClick = { navController.popBackStack() },
                 onSuccessfulAdd = { navController.popBackStack() }
+            )
+        }
+        composable<LocationAddTempRoute> {
+            LocationAddView(
+                isTemp = true,
+                onBackButtonClick = { navController.popBackStack() },
+                onSuccessfulAdd = { newTempLocation ->
+                    if (newTempLocation != null) {
+                        parkingViewModel.selectLocation(newTempLocation)
+                    }
+                    navController.popBackStack()
+                    navController.navigate(ParkingVehicleRoute)
+                }
             )
         }
         composable<LocationDetailRoute> { backStackEntry ->
@@ -170,6 +184,7 @@ fun AppNavigation() {
                 onBackButtonClick = { navController.popBackStack() },
                 onLocationSelected = { navController.navigate(ParkingVehicleRoute) },
                 onAddLocationClick = { navController.navigate(LocationAddRoute) },
+                onAddTempLocationClick = { navController.navigate(LocationAddTempRoute) },
                 viewModel = parkingViewModel
             )
         }

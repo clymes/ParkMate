@@ -27,18 +27,22 @@ class LocationViewModel: ViewModel() {
         name: String,
         lat: Float,
         long: Float,
-        address: String
+        address: String,
+        isTemp: Boolean = false,
+        onSuccess: (Long) -> Unit = {}
     ) {
         val db = AppDatabase.getInstance(context)
         viewModelScope.launch {
-            db.locationDao().addLocation(
+            val insertedId = db.locationDao().addLocation(
                 Location(
                     name = name,
                     lat = lat,
                     long = long,
-                    address = address
+                    address = address,
+                    isTemp = isTemp
                 )
             )
+            onSuccess(insertedId)
         }
     }
 
@@ -60,7 +64,8 @@ class LocationViewModel: ViewModel() {
         name: String,
         lat: Float,
         long: Float,
-        address: String
+        address: String,
+        isTemp: Boolean = false
     ) {
         val db = AppDatabase.getInstance(context)
         viewModelScope.launch {
@@ -70,7 +75,8 @@ class LocationViewModel: ViewModel() {
                     name = name,
                     lat = lat,
                     long = long,
-                    address = address
+                    address = address,
+                    isTemp = isTemp
                 )
             )
         }

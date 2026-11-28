@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.utils.PhotonFeature
+import com.example.parkmate.model.Location
 import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.map.MapLibre
 import com.example.parkmate.utils.getAddressFromCoords
@@ -23,8 +24,9 @@ import kotlin.time.Duration.Companion.milliseconds
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocationAddView(
+    isTemp: Boolean = false,
     onBackButtonClick: () -> Unit,
-    onSuccessfulAdd: () -> Unit = {}
+    onSuccessfulAdd: (Location?) -> Unit = {}
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -38,7 +40,7 @@ fun LocationAddView(
     var isDropdownExpanded by remember { mutableStateOf(false) }
     var isSelectingSuggestion by remember { mutableStateOf(false) }
 
-    var locationName by remember { mutableStateOf("") }
+    var locationName by remember { mutableStateOf(if (isTemp) "Posizione temporanea" else "") }
     var geocodedAddress by remember { mutableStateOf("") }
 
     var showCheckInfoModal by remember { mutableStateOf(false) }
@@ -66,7 +68,7 @@ fun LocationAddView(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(text = "Nuova posizione") },
+                title = { Text(text = if (isTemp) "Posizione temporanea" else "Nuova posizione") },
                 navigationIcon = {
                     BackButton(onBackButtonClick = onBackButtonClick)
                 },
@@ -126,14 +128,16 @@ fun LocationAddView(
                     onMapStateInit = { mapState = it }
                 )
             }
-            OutlinedTextField(
-                value = locationName,
-                onValueChange = { locationName = it },
-                label = { Text("Nome posizione") },
-                placeholder = { Text("Es. Casa, Lavoro, Parcheggio...") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (!isTemp) {
+                OutlinedTextField(
+                    value = locationName,
+                    onValueChange = { locationName = it },
+                    label = { Text("Nome posizione") },
+                    placeholder = { Text("Es. Casa, Lavoro, Parcheggio...") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             Button(
                 onClick = {
@@ -153,7 +157,7 @@ fun LocationAddView(
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Aggiungi Posizione")
+                Text(if (isTemp) "Imposta" else "Aggiungi Posizione")
             }
         }
 
@@ -168,10 +172,21 @@ fun LocationAddView(
                     name = locationName.ifBlank { "Posizione senza nome" },
                     lat = centerLat.toFloat(),
                     long = centerLong.toFloat(),
-                    address = geocodedAddress
+                    address = geocodedAddress,
+                    isTemp = isTemp,
+                    onSuccess = { newId ->
+                        val newLocation = Location(
+                            id = newId.toInt(),
+                            name = locationName.ifBlank { "Posizione senza nome" },
+                            lat = centerLat.toFloat(),
+                            long = centerLong.toFloat(),
+                            address = geocodedAddress,
+                            isTemp = isTemp
+                        )
+                        showCheckInfoModal = false
+                        onSuccessfulAdd(newLocation)
+                    }
                 )
-                showCheckInfoModal = false
-                onSuccessfulAdd()
             },
             locationName = locationName,
             address = geocodedAddress

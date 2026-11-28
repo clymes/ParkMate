@@ -23,6 +23,8 @@ object LocationListRoute
 @Serializable
 object LocationAddRoute
 @Serializable
+object LocationAddTempRoute
+@Serializable
 data class LocationDetailRoute(val locationId: Int)
 
 //PARCHEGGIO

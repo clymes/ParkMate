@@ -7,9 +7,16 @@ import androidx.room.PrimaryKey
 data class Location(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
-    val name: String,
+    var name: String,
     val lat: Float,
     val long: Float,
     val address: String,
     val isDeleted: Boolean = false,
-)
+    val isTemp: Boolean = false,
+) {
+    init {
+        if (isTemp) {
+            name = "Posizione temporanea"
+        }
+    }
+}

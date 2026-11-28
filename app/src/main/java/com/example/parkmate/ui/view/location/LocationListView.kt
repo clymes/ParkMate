@@ -28,7 +28,7 @@ fun LocationListView(
 ) {
     val context = LocalContext.current
     val locationList by viewModel.getAllLocations(context).collectAsState(initial = emptyList())
-    val existingLocationList = locationList.filter { !it.isDeleted }
+    val existingLocationList = locationList.filter { !it.isDeleted && !it.isTemp }
 
     Scaffold(
         topBar = {

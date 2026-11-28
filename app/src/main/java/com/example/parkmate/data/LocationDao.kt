@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface LocationDao {
     @Insert
-    suspend fun addLocation(parking: Location)
+    suspend fun addLocation(parking: Location): Long
 
     @Update
     suspend fun updateLocation(location: Location)

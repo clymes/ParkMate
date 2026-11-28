@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,10 +34,12 @@ fun ParkingLocationView(
     onBackButtonClick: () -> Unit,
     onLocationSelected: (Location) -> Unit = {},
     onAddLocationClick: () -> Unit = {},
+    onAddTempLocationClick: () -> Unit = {},
     viewModel: ParkingViewModel = remember { ParkingViewModel() },
 ) {
     val context = LocalContext.current
     val locationList by viewModel.getAllLocations(context).collectAsState(initial = emptyList())
+    val visibleLocationList = locationList.filter { !it.isTemp }
 
     Scaffold(
         topBar = {
@@ -55,7 +59,7 @@ fun ParkingLocationView(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (locationList.isEmpty()) {
+            if (visibleLocationList.isEmpty()) {
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center,
@@ -74,7 +78,7 @@ fun ParkingLocationView(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(
-                        items = locationList,
+                        items = visibleLocationList,
                         key = { (id) -> id },
                     ) { location ->
                         LocationItem(
@@ -88,11 +92,22 @@ fun ParkingLocationView(
                 }
             }
 
-            androidx.compose.material3.Button(
-                onClick = onAddLocationClick,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(text = "Aggiungi Posizione")
+                OutlinedButton(
+                    onClick = onAddTempLocationClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "Parcheggio temporaneo")
+                }
+                Button(
+                    onClick = onAddLocationClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "Aggiungi Posizione")
+                }
             }
         }
     }
