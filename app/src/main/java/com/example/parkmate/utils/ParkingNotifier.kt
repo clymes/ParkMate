@@ -1,0 +1,150 @@
+package com.example.parkmate.utils
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.work.CoroutineWorker
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import java.util.concurrent.TimeUnit
+
+class ParkingWorker(
+    private val context: Context,
+    workerParams: WorkerParameters
+) : CoroutineWorker(context, workerParams) {
+
+    override suspend fun doWork(): Result {
+        val title = inputData.getString(KEY_TITLE) ?: "ParkMate"
+        val message = inputData.getString(KEY_MESSAGE) ?: "Il parcheggio sta per scadere."
+        val notificationId = inputData.getInt(KEY_NOTIFICATION_ID, 1)
+
+        ParkingNotifier.showNotification(context, title, message, notificationId)
+        return Result.success()
+    }
+
+    companion object {
+        const val KEY_TITLE = "title"
+        const val KEY_MESSAGE = "message"
+        const val KEY_NOTIFICATION_ID = "notification_id"
+    }
+}
+
+object ParkingNotifier {
+    private const val CHANNEL_ID = "parking_channel"
+    private const val CHANNEL_NAME = "Notifiche Parcheggio"
+
+    fun scheduleParkingNotifications(
+        context: Context,
+        parkingId: String,
+        startTimestamp: Long,
+        endTimestamp: Long
+    ) {
+        val timeUntilEnd = endTimestamp - System.currentTimeMillis()
+        if (timeUntilEnd <= 0) return
+
+        scheduleWarningNotification(context, parkingId, startTimestamp, endTimestamp, timeUntilEnd)
+        scheduleExpiredParkingNotification(context, parkingId, timeUntilEnd)
+    }
+
+    fun scheduleExpiredParkingNotification(context: Context, parkingId: String, timeUntilEnd: Long) {
+        if (timeUntilEnd <= 0) return
+        
+        enqueueNotificationWork(
+            context = context,
+            delayMillis = timeUntilEnd,
+            title = "Parcheggio scaduto!",
+            message = "Il tempo per il tuo parcheggio è terminato.",
+            notificationId = parkingId.hashCode() + 1,
+            tag = "expired_$parkingId"
+        )
+    }
+
+    private fun scheduleWarningNotification(
+        context: Context,
+        parkingId: String,
+        startTimestamp: Long,
+        endTimestamp: Long,
+        timeUntilEnd: Long
+    ) {
+        val durationMinutes = TimeUnit.MILLISECONDS.toMinutes(endTimestamp - startTimestamp)
+        val warningMinutes = getWarningMinutes(durationMinutes)
+        
+        val warningTimeMillis = TimeUnit.MINUTES.toMillis(warningMinutes.toLong())
+        val timeUntilWarning = timeUntilEnd - warningTimeMillis
+
+        if (warningMinutes > 0 && timeUntilWarning > 0) {
+            enqueueNotificationWork(
+                context = context,
+                delayMillis = timeUntilWarning,
+                title = "Attenzione: Parcheggio in scadenza",
+                message = "Il tuo parcheggio scadrà tra $warningMinutes minuti",
+                notificationId = parkingId.hashCode(),
+                tag = "warning_$parkingId"
+            )
+        }
+    }
+
+    private fun getWarningMinutes(durationMinutes: Long): Int = when {
+        durationMinutes <= 2 -> 1 // PER TESTING
+        durationMinutes <= 15 -> 0
+        durationMinutes <= 30 -> 5
+        durationMinutes <= 120 -> 10
+        else -> 20
+    }
+
+    private fun enqueueNotificationWork(
+        context: Context,
+        delayMillis: Long,
+        title: String,
+        message: String,
+        notificationId: Int,
+        tag: String
+    ) {
+        val request = OneTimeWorkRequestBuilder<ParkingWorker>()
+            .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+            .setInputData(
+                workDataOf(
+                    ParkingWorker.KEY_TITLE to title,
+                    ParkingWorker.KEY_MESSAGE to message,
+                    ParkingWorker.KEY_NOTIFICATION_ID to notificationId
+                )
+            )
+            .addTag(tag)
+            .build()
+
+        WorkManager.getInstance(context).enqueue(request)
+    }
+
+    fun cancelParkingNotifications(context: Context, parkingId: String) {
+        val workManager = WorkManager.getInstance(context)
+        workManager.cancelAllWorkByTag("warning_$parkingId")
+        workManager.cancelAllWorkByTag("expired_$parkingId")
+    }
+
+    fun showNotification(context: Context, title: String, message: String, notificationId: Int) {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                CHANNEL_NAME,
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            notificationManager.createNotificationChannel(channel)
+        }
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .build()
+
+        notificationManager.notify(notificationId, notification)
+    }
+}

@@ -2,19 +2,20 @@ package com.example.parkmate.ui.view.parking
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
-import com.example.parkmate.model.Location
-import com.example.parkmate.model.ParkingType
-import com.example.parkmate.model.Parking
-import com.example.parkmate.model.Vehicle
-import com.example.parkmate.data.AppDatabase
-import kotlinx.coroutines.launch
 import androidx.lifecycle.viewModelScope
+import com.example.parkmate.data.AppDatabase
+import com.example.parkmate.model.Location
+import com.example.parkmate.model.Parking
+import com.example.parkmate.model.ParkingType
+import com.example.parkmate.model.Vehicle
 import com.example.parkmate.ui.view.location.LocationViewModel
 import com.example.parkmate.ui.view.vehicle.VehicleViewModel
+import com.example.parkmate.utils.ParkingNotifier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 class ParkingViewModel(
     private val vehicleViewModel: VehicleViewModel = VehicleViewModel(),
@@ -76,10 +77,21 @@ class ParkingViewModel(
             )
             viewModelScope.launch {
                 val db = AppDatabase.getInstance(context)
-                db.parkingDao().insertParking(parking)
+                val newParkingId = db.parkingDao().insertParking(parking)
+                
                 if (parking.isActive()) {
                     db.vehicleDao().updateParkedStatus(vehicleId, true)
                 }
+                
+                if (parking.endTimestamp != null) {
+                    ParkingNotifier.scheduleParkingNotifications(
+                        context = context,
+                        parkingId = newParkingId.toString(),
+                        startTimestamp = parking.startTimestamp,
+                        endTimestamp = parking.endTimestamp
+                    )
+                }
+                
                 clearSelection()
                 onSuccess()
             }

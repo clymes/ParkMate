@@ -100,7 +100,7 @@ fun ParkingLocationView(
                     onClick = onAddTempLocationClick,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(text = "Parcheggio temporaneo")
+                    Text(text = "Posizione temporanea")
                 }
                 Button(
                     onClick = onAddLocationClick,

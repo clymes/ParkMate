@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ParkingDao {
     @Insert
-    suspend fun insertParking(parking: Parking)
+    suspend fun insertParking(parking: Parking): Long
 
     @Update
     suspend fun updateParking(parking: Parking)

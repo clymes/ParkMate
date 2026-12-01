@@ -40,6 +40,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import com.example.parkmate.ui.component.map.MapLibre
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,6 +66,23 @@ fun HomeView(
     
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+
+    // Gestione permesso per le notifiche
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { _ ->
+            // TODO
+        }
+    )
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+    //fine gestione notifiche
 
     // MENU LATERALE
     ModalNavigationDrawer(
@@ -130,6 +154,13 @@ fun HomeView(
                     Spacer(modifier = Modifier.height(8.dp))
                     NavigationDrawerItem(
                         label = { Text(text = "STATISTICHE") },
+                        selected = false,
+                        onClick = { /*TODO*/ },
+                        shape = RectangleShape
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    NavigationDrawerItem(
+                        label = { Text(text = "IMPOSTAZIONI") },
                         selected = false,
                         onClick = { /*TODO*/ },
                         shape = RectangleShape
