@@ -1,6 +1,6 @@
 package com.example.parkmate.model
 
-import com.example.parkmate.utils.PhotonFeature
+import com.example.parkmate.utils.map.PhotonFeature
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.MapState
 

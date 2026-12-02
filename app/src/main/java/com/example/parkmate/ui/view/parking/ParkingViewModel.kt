@@ -81,6 +81,11 @@ class ParkingViewModel(
                 
                 if (parking.isActive()) {
                     db.vehicleDao().updateParkedStatus(vehicleId, true)
+                    
+                    val loc = db.locationDao().getLocationById(locationId)
+                    if (loc != null) {
+                        com.example.parkmate.utils.map.GeofenceHelper(context).addGeofence("PARK_$newParkingId", loc.lat.toDouble(), loc.long.toDouble())
+                    }
                 }
                 
                 if (parking.endTimestamp != null) {

@@ -15,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.ui.component.SearchTextInput
-import com.example.parkmate.utils.PhotonFeature
+import com.example.parkmate.utils.map.PhotonFeature
 
 @Composable
 fun BoxScope.SearchBarOverlay(

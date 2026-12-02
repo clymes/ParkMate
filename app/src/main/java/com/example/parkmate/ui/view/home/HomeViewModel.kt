@@ -62,6 +62,7 @@ class HomeViewModel : ViewModel() {
             db.vehicleDao().updateParkedStatus(parking.vehicleId, hasActiveParking)
             
             ParkingNotifier.cancelParkingNotifications(context, parking.id.toString())
+            com.example.parkmate.utils.map.GeofenceHelper(context).removeGeofence("PARK_${parking.id}")
         }
     }
 }

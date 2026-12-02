@@ -9,11 +9,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.parkmate.utils.PhotonFeature
+import com.example.parkmate.utils.map.PhotonFeature
 import com.example.parkmate.model.Location
 import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.map.MapLibre
-import com.example.parkmate.utils.getAddressFromCoords
+import com.example.parkmate.utils.map.getAddressFromCoords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraUpdate

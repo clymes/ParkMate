@@ -20,7 +20,7 @@ import com.example.parkmate.ui.component.map.layers.SavedLocationsLayer
 import com.example.parkmate.ui.component.map.overlays.CenteredPointerOverlay
 import com.example.parkmate.ui.component.map.overlays.RepositionOverlay
 import com.example.parkmate.ui.component.map.overlays.SearchBarOverlay
-import com.example.parkmate.utils.PhotonFeature
+import com.example.parkmate.utils.map.PhotonFeature
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate

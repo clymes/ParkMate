@@ -33,13 +33,44 @@ import com.example.parkmate.model.MapLibreParams
 import com.example.parkmate.ui.component.map.MapLibreInternal
 import com.example.parkmate.ui.component.map.LocalSharedMapLibre
 
+import android.content.Intent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.example.parkmate.data.AppDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 // ECCEZIONE in ParkingSummaryCard li il navController viene chiamato con un sistema a parte
 val LocalNavController = compositionLocalOf<NavController> { error("No NavController provided") }
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(intent: Intent? = null) {
     val navController = rememberNavController()
     val parkingViewModel: ParkingViewModel = viewModel()
+    val context = LocalContext.current
+
+    LaunchedEffect(intent) {
+        if (intent != null) {
+            val startLocationId = intent.getIntExtra("START_PARKING_WITH_ID", -1)
+            val endParkingId = intent.getIntExtra("END_PARKING_WITH_ID", -1)
+
+            if (startLocationId != -1) {
+                withContext(Dispatchers.IO) {
+                    val location = AppDatabase.getInstance(context).locationDao().getLocationById(startLocationId)
+                    withContext(Dispatchers.Main) {
+                        if (location != null) {
+                            parkingViewModel.clearSelection()
+                            parkingViewModel.selectLocation(location)
+                            navController.navigate(ParkingVehicleRoute)
+                        }
+                    }
+                }
+            } else if (endParkingId != -1) {
+                // Navigate to active parkings where they can terminate it
+                navController.navigate(ActiveParkingsRoute(initialPage = 0)) // or logic to map id to page
+            }
+        }
+    }
 
     // evita che la MapLibre si ricarichi ogni volta
     val sharedMap = remember {
@@ -87,7 +118,10 @@ fun AppNavigation() {
             HomeView(
                 goToVehicleListView = { navController.navigate(VehicleListRoute) },
                 goToLocationListView = { navController.navigate(LocationListRoute) },
-                goToParkingLocationView = { navController.navigate(ParkingLocationRoute) },
+                goToParkingLocationView = {
+                    parkingViewModel.clearSelection()
+                    navController.navigate(ParkingLocationRoute)
+                },
                 goToActiveParkingsView = { initialPage -> navController.navigate(ActiveParkingsRoute(initialPage)) },
                 goToHistoryListView = { navController.navigate(HistoryListRoute) }
             )
@@ -137,6 +171,11 @@ fun AppNavigation() {
             VehicleDetailView(
                 vehicleId = route.vehicleId,
                 onBackButtonClick = { navController.popBackStack() },
+                onParkClick = { vehicle ->
+                    parkingViewModel.clearSelection()
+                    parkingViewModel.selectVehicle(vehicle)
+                    navController.navigate(ParkingLocationRoute)
+                }
             )
         }
 
@@ -166,7 +205,11 @@ fun AppNavigation() {
                         parkingViewModel.selectLocation(newTempLocation)
                     }
                     navController.popBackStack()
-                    navController.navigate(ParkingVehicleRoute)
+                    if (parkingViewModel.selectedVehicle.value != null) {
+                        navController.navigate(ParkingTypeRoute)
+                    } else {
+                        navController.navigate(ParkingVehicleRoute)
+                    }
                 }
             )
         }
@@ -175,6 +218,11 @@ fun AppNavigation() {
             LocationDetailView(
                 locationId = route.locationId,
                 onBackButtonClick = { navController.popBackStack() },
+                onParkClick = { location ->
+                    parkingViewModel.clearSelection()
+                    parkingViewModel.selectLocation(location)
+                    navController.navigate(ParkingVehicleRoute)
+                }
             )
         }
 
@@ -182,7 +230,13 @@ fun AppNavigation() {
         composable<ParkingLocationRoute> {
             ParkingLocationView(
                 onBackButtonClick = { navController.popBackStack() },
-                onLocationSelected = { navController.navigate(ParkingVehicleRoute) },
+                onLocationSelected = {
+                    if (parkingViewModel.selectedVehicle.value != null) {
+                        navController.navigate(ParkingTypeRoute)
+                    } else {
+                        navController.navigate(ParkingVehicleRoute)
+                    }
+                },
                 onAddLocationClick = { navController.navigate(LocationAddRoute) },
                 onAddTempLocationClick = { navController.navigate(LocationAddTempRoute) },
                 viewModel = parkingViewModel

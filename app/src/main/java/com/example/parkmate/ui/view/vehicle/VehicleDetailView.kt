@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.parkmate.model.Vehicle
 import com.example.parkmate.model.VehicleType
 import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.ExpandableImage
@@ -31,6 +32,7 @@ import kotlinx.coroutines.withContext
 fun VehicleDetailView(
     vehicleId: Int,
     onBackButtonClick: () -> Unit,
+    onParkClick: (Vehicle) -> Unit = {},
     viewModel: VehicleViewModel = remember { VehicleViewModel() },
 ) {
     val context = LocalContext.current
@@ -291,11 +293,23 @@ fun VehicleDetailView(
             if (vehicle != null && !vehicle!!.isDeleted) {
                 Spacer(modifier = Modifier.height(16.dp))
 
-                OutlinedButton(
-                    onClick = { showEditBottomSheet = true },
-                    modifier = Modifier.fillMaxWidth(),
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(text = "Modifica")
+                    OutlinedButton(
+                        onClick = { showEditBottomSheet = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(text = "Modifica")
+                    }
+
+                    Button(
+                        onClick = { onParkClick(vehicle!!) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(text = "Parcheggia")
+                    }
                 }
             }
         }
@@ -380,5 +394,6 @@ fun VehicleDetailViewPreview() {
     VehicleDetailView(
         vehicleId = 1,
         onBackButtonClick = {},
+        onParkClick = {}
     )
 }

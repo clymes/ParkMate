@@ -20,6 +20,9 @@ interface ParkingDao {
 
     @Query("SELECT * FROM parkings WHERE id = :id")
     fun getParkingById(id: Int): Flow<Parking?>
+    
+    @Query("SELECT * FROM parkings WHERE endTimestamp IS NULL OR endTimestamp > :currentTime")
+    suspend fun getActiveParkings(currentTime: Long = System.currentTimeMillis()): List<Parking>
 
     @Query("SELECT * FROM parkings WHERE vehicleId = :vehicleId")
     suspend fun getParkingsByVehicle(vehicleId: Int): List<Parking>

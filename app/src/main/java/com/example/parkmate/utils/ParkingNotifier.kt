@@ -147,4 +147,73 @@ object ParkingNotifier {
 
         notificationManager.notify(notificationId, notification)
     }
+
+    fun startParkingNotification(context: Context, locationName: String, locationId: Int) {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        createChannelIfNeeded(notificationManager)
+
+        val intent = android.content.Intent(context, com.example.parkmate.MainActivity::class.java).apply {
+            flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
+            putExtra("START_PARKING_WITH_ID", locationId)
+        }
+        
+        val pendingIntent = android.app.PendingIntent.getActivity(
+            context,
+            locationId,
+            intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Parcheggia a $locationName")
+            .setContentText("Vuoi iniziare un nuovo parcheggio in questa posizione?")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .addAction(android.R.drawable.ic_menu_add, "Parcheggia", pendingIntent)
+            .build()
+
+        notificationManager.notify(locationId, notification)
+    }
+
+    fun stopParkingNotification(context: Context, parkingId: Int) {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        createChannelIfNeeded(notificationManager)
+
+        val intent = android.content.Intent(context, com.example.parkmate.MainActivity::class.java).apply {
+            flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
+            putExtra("END_PARKING_WITH_ID", parkingId)
+        }
+
+        val pendingIntent = android.app.PendingIntent.getActivity(
+            context,
+            parkingId,
+            intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Termina Parcheggio")
+            .setContentText("Sei tornato al veicolo. Vuoi terminare il parcheggio?")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Termina", pendingIntent)
+            .build()
+
+        notificationManager.notify(parkingId, notification)
+    }
+
+    private fun createChannelIfNeeded(notificationManager: NotificationManager) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (notificationManager.getNotificationChannel(CHANNEL_ID) == null) {
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    CHANNEL_NAME,
+                    NotificationManager.IMPORTANCE_HIGH
+                )
+                notificationManager.createNotificationChannel(channel)
+            }
+        }
+    }
 }

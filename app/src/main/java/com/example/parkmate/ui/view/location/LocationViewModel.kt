@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import com.example.parkmate.data.AppDatabase
 import com.example.parkmate.model.Location
-import com.example.parkmate.utils.PhotonFeature
-import com.example.parkmate.utils.PhotonService
+import com.example.parkmate.utils.map.PhotonFeature
+import com.example.parkmate.utils.map.PhotonService
 import kotlinx.coroutines.flow.Flow
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
@@ -42,19 +42,23 @@ class LocationViewModel: ViewModel() {
                     isTemp = isTemp
                 )
             )
+            if (!isTemp) {
+                com.example.parkmate.utils.map.GeofenceHelper(context).addGeofence("LOC_$insertedId", lat.toDouble(), long.toDouble())
+            }
             onSuccess(insertedId)
         }
     }
 
     fun getLocationById(context: Context, id: Int): Flow<Location?> {
         val db = AppDatabase.getInstance(context)
-        return db.locationDao().getLocationById(id)
+        return db.locationDao().getLocationByIdFlow(id)
     }
 
     fun softdeleteLocation(context: Context, id: Int) {
         val db = AppDatabase.getInstance(context)
         viewModelScope.launch {
             db.locationDao().softDeleteLocation(id)
+            com.example.parkmate.utils.map.GeofenceHelper(context).removeGeofence("LOC_$id")
         }
     }
 

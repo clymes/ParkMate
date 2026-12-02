@@ -1,4 +1,4 @@
-package com.example.parkmate.utils
+package com.example.parkmate.utils.map
 
 import android.util.Log
 import io.ktor.client.HttpClient

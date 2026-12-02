@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -22,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.Location
 import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.map.MapLibre
-import com.example.parkmate.utils.PhotonFeature
-import com.example.parkmate.utils.getAddressFromCoords
+import com.example.parkmate.utils.map.PhotonFeature
+import com.example.parkmate.utils.map.getAddressFromCoords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraPosition
@@ -59,6 +59,7 @@ import kotlin.time.Duration.Companion.milliseconds
 fun LocationDetailView(
     locationId: Int,
     onBackButtonClick: () -> Unit,
+    onParkClick: (Location) -> Unit = {},
     viewModel: LocationViewModel = remember { LocationViewModel() }
 ) {
     val context = LocalContext.current
@@ -289,11 +290,23 @@ fun LocationDetailView(
                 if (!location!!.isDeleted && !location!!.isTemp) {
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Button(
-                        onClick = { showEditBottomSheet = true },
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Modifica")
+                        OutlinedButton(
+                            onClick = { showEditBottomSheet = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Modifica")
+                        }
+
+                        Button(
+                            onClick = { onParkClick(location!!) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Parcheggia")
+                        }
                     }
                 }
             } else {

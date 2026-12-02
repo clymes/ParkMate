@@ -23,7 +23,10 @@ interface LocationDao {
     fun getAllLocations(): Flow<List<Location>>
 
     @Query("SELECT * FROM locations WHERE id = :id")
-    fun getLocationById(id: Int): Flow<Location?>
+    fun getLocationByIdFlow(id: Int): Flow<Location?>
+    
+    @Query("SELECT * FROM locations WHERE id = :id LIMIT 1")
+    suspend fun getLocationById(id: Int): Location?
 
     @Query("UPDATE locations SET isDeleted = 1 WHERE id = :id")
     suspend fun softDeleteLocation(id: Int)
