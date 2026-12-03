@@ -90,6 +90,7 @@ fun LocationAddView(
                 MapLibre(
                     modifier = Modifier.fillMaxSize(),
                     hasGps = isTrackingLocation,
+                    canReposition = true,
                     showCenteredPointer = true,
                     showSearchBar = true,
                     searchQuery = searchQuery,
@@ -111,7 +112,7 @@ fun LocationAddView(
                         val lat = feature.lat
                         val long = feature.long
                         if (lat != null && long != null) {
-                            isTrackingLocation = false // Disable tracking to allow panning to selected location
+                            isTrackingLocation = false
                             scope.launch {
                                 mapState?.animateCamera(
                                     CameraUpdate(

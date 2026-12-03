@@ -40,13 +40,25 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import com.example.parkmate.ui.component.map.MapLibre
+import com.example.parkmate.ui.component.Loader
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import android.content.pm.PackageManager
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.core.content.ContextCompat
+import com.example.parkmate.ui.view.location.LocationViewModel
+import com.example.parkmate.utils.map.PhotonFeature
+import kotlinx.coroutines.delay
+import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.map.MapState
+import org.maplibre.spatialk.geojson.Position
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,13 +72,41 @@ fun HomeView(
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
-    val activeParkingList by viewModel.getActiveParkings(context).collectAsState(initial = emptyList())
+    val focusManager = LocalFocusManager.current
+    val locationViewModel = remember { LocationViewModel() }
+
+    val activeParkingList by viewModel.getActiveParkings(context).collectAsState(initial = null)
 
     val locations by viewModel.getAllLocations(context).collectAsState(initial = emptyList())
-    val activeParkingLocations = locations.filter { location -> activeParkingList.any { it.locationId == location.id } }
     
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+
+    var searchQuery by remember { mutableStateOf("") }
+    var searchResults by remember { mutableStateOf<List<PhotonFeature>>(emptyList()) }
+    var isDropdownExpanded by remember { mutableStateOf(false) }
+    var isSelectingSuggestion by remember { mutableStateOf(false) }
+    var mapState by remember { mutableStateOf<MapState?>(null) }
+
+    LaunchedEffect(searchQuery) {
+        if (isSelectingSuggestion) {
+            isSelectingSuggestion = false
+            return@LaunchedEffect
+        }
+
+        val trimmedQuery = searchQuery.trim()
+        if (trimmedQuery.length < 3) {
+            searchResults = emptyList()
+            isDropdownExpanded = false
+            return@LaunchedEffect
+        }
+
+        delay(400.milliseconds)
+
+        val results = locationViewModel.searchPhotonLocations(trimmedQuery)
+        searchResults = results
+        isDropdownExpanded = results.isNotEmpty()
+    }
 
     // Gestione permesso per le notifiche e posizione background
     val backgroundPermissionLauncher = rememberLauncherForActivityResult(
@@ -225,46 +265,87 @@ fun HomeView(
                 )
             }
         ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(8.dp),
-            ) {
-                MapLibre(
+            Loader(
+                modifier = Modifier.padding(innerPadding),
+                data = activeParkingList,
+            ) { parkings ->
+                val activeParkingLocations = locations.filter { location -> parkings.any { it.locationId == location.id } }
+
+                Column(
                     modifier = Modifier
-                        .weight(1f),
-                    hasGps = true,
-                    showActiveParkings = true,
-                    activeParkings = activeParkingLocations,
-                    showSavedLocations = true,
-                    savedLocations = locations.filter { loc -> !loc.isTemp && activeParkingLocations.none { it.id == loc.id } },
-                    onActiveParkingClick = { locationId ->
-                        val parkingIndex = activeParkingList.indexOfFirst { it.locationId == locationId }
-                        if (parkingIndex != -1) {
-                            goToActiveParkingsView(parkingIndex)
+                        .fillMaxSize()
+                        .padding(8.dp),
+                ) {
+                    MapLibre(
+                        modifier = Modifier
+                            .weight(1f),
+                        hasGps = true,
+                        canReposition = true,
+                        showSearchBar = true,
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = { searchQuery = it },
+                        searchResults = searchResults,
+                        isDropdownExpanded = isDropdownExpanded,
+                        onClearClick = {
+                            searchQuery = ""
+                            searchResults = emptyList()
+                            isDropdownExpanded = false
+                        },
+                        onSuggestionSelected = { feature, displayString ->
+                            isSelectingSuggestion = true
+                            searchQuery = displayString
+                            isDropdownExpanded = false
+                            searchResults = emptyList()
+                            focusManager.clearFocus()
+
+                            val lat = feature.lat
+                            val long = feature.long
+                            if (lat != null && long != null) {
+                                scope.launch {
+                                    mapState?.animateCamera(
+                                        CameraUpdate(
+                                            center = Position(
+                                                longitude = long,
+                                                latitude = lat
+                                            ),
+                                            zoom = 15.0
+                                        )
+                                    )
+                                }
+                            }
+                        },
+                        onMapStateInit = { mapState = it },
+                        showActiveParkings = true,
+                        activeParkings = activeParkingLocations,
+                        showSavedLocations = true,
+                        savedLocations = locations.filter { loc -> !loc.isTemp && activeParkingLocations.none { it.id == loc.id } },
+                        onActiveParkingClick = { locationId ->
+                            val parkingIndex = parkings.indexOfFirst { it.locationId == locationId }
+                            if (parkingIndex != -1) {
+                                goToActiveParkingsView(parkingIndex)
+                            }
+                        }
+                    )
+
+                    if (parkings.isNotEmpty()) {
+                        val count = parkings.size
+                        val text = if (count == 1) "1 parcheggio" else "$count parcheggi"
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = { goToActiveParkingsView(0) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(text = text)
                         }
                     }
-                )
 
-                if (activeParkingList.isNotEmpty()) {
-                    val count = activeParkingList.size
-                    val text = if (count == 1) "1 parcheggio" else "$count parcheggi"
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(
-                        onClick = { goToActiveParkingsView(0) },
+                        onClick = goToParkingLocationView,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(text = text)
+                        Text(text = "Parcheggia")
                     }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = goToParkingLocationView,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = "Parcheggia")
                 }
             }
         }

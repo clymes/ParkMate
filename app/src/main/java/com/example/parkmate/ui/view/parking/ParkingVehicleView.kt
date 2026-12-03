@@ -23,8 +23,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.Vehicle
-import com.example.parkmate.ui.component.VehicleItem
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.VehicleItem
+import com.example.parkmate.ui.component.Loader
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,8 +36,7 @@ fun ParkingVehicleView(
     viewModel: ParkingViewModel = remember { ParkingViewModel() },
 ) {
     val context = LocalContext.current
-    val vehicleList by viewModel.getAllVehicles(context).collectAsState(initial = emptyList())
-    val existingVehicleList = vehicleList.filter { !it.isDeleted }
+    val vehicleList by viewModel.getAllVehicles(context).collectAsState(initial = null)
 
     Scaffold(
         topBar = {
@@ -56,45 +56,54 @@ fun ParkingVehicleView(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (existingVehicleList.isEmpty()) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "Nessun veicolo salvato.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(
-                        items = existingVehicleList,
-                        key = { (id) -> id },
-                    ) { vehicle ->
-                        VehicleItem(
-                            vehicle = vehicle,
-                            enabled = !vehicle.parked,
-                            onVehicleDetailClick = {
-                                viewModel.selectVehicle(vehicle)
-                                onVehicleSelected(vehicle)
-                            },
+            Loader(
+                modifier = Modifier.weight(1f),
+                data = vehicleList,
+            ) { vehicles ->
+                val existingVehicleList = vehicles.filter { !it.isDeleted }
+
+                if (existingVehicleList.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Nessun veicolo salvato.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(
+                            items = existingVehicleList,
+                            key = { (id) -> id },
+                        ) { vehicle ->
+                            VehicleItem(
+                                vehicle = vehicle,
+                                enabled = !vehicle.parked,
+                                onVehicleDetailClick = {
+                                    viewModel.selectVehicle(vehicle)
+                                    onVehicleSelected(vehicle)
+                                },
+                            )
+                        }
+                    }
                 }
-            }
 
-            androidx.compose.material3.Button(
-                onClick = onAddVehicleClick,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = "Aggiungi Veicolo")
+                androidx.compose.material3.Button(
+                    onClick = onAddVehicleClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "Aggiungi Veicolo")
+                }
             }
         }
     }

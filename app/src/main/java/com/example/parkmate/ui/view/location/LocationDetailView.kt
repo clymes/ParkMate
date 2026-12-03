@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.Location
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.Loader
 import com.example.parkmate.ui.component.map.MapLibre
 import com.example.parkmate.utils.map.PhotonFeature
 import com.example.parkmate.utils.map.getAddressFromCoords
@@ -134,7 +135,7 @@ fun LocationDetailView(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -155,10 +156,12 @@ fun LocationDetailView(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(300.dp)
+                        .weight(1f)
                 ) {
                     MapLibre(
                         modifier = Modifier.fillMaxSize(),
+                        hasGps = true,
+                        canReposition = true,
                         showCenteredPointer = true,
                         showSearchBar = true,
                         searchQuery = searchQuery,
@@ -261,14 +264,16 @@ fun LocationDetailView(
             )
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-        ) {
-            if (location != null) {
-                val displayName = location!!.name.ifBlank { "Nessun nome" } + if (location!!.isDeleted) " (eliminato)" else ""
+        Loader(
+            modifier = Modifier.padding(innerPadding),
+            data = location,
+        ) { loc ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
+            ) {
+                val displayName = loc.name.ifBlank { "Nessun nome" } + if (loc.isDeleted) " (eliminato)" else ""
                 Text(
                     text = displayName,
                     style = MaterialTheme.typography.titleLarge,
@@ -282,12 +287,12 @@ fun LocationDetailView(
                     showCenteredPointer = true,
                     canPan = false,
                     initialCameraPosition = CameraPosition(
-                        center = Position(location!!.long.toDouble(), location!!.lat.toDouble()),
+                        center = Position(loc.long.toDouble(), loc.lat.toDouble()),
                         zoom = 15.0
                     )
                 )
 
-                if (!location!!.isDeleted && !location!!.isTemp) {
+                if (!loc.isDeleted && !loc.isTemp) {
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Column(
@@ -302,15 +307,13 @@ fun LocationDetailView(
                         }
 
                         Button(
-                            onClick = { onParkClick(location!!) },
+                            onClick = { onParkClick(loc) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Parcheggia")
                         }
                     }
                 }
-            } else {
-                Text("Caricamento...")
             }
         }
     }

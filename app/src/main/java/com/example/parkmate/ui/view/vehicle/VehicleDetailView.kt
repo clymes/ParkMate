@@ -23,6 +23,7 @@ import com.example.parkmate.model.VehicleType
 import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.ExpandableImage
 import com.example.parkmate.ui.component.SliderCarousel
+import com.example.parkmate.ui.component.Loader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -120,28 +121,18 @@ fun VehicleDetailView(
             )
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (vehicle == null) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "Veicolo non trovato.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                val currentVehicle = vehicle!!
-                val vehicleType = VehicleType.fromString(currentVehicle.type)
+        Loader(
+            modifier = Modifier.padding(innerPadding),
+            data = vehicle,
+        ) { currentVehicle ->
+            val vehicleType = VehicleType.fromString(currentVehicle.type)
 
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
@@ -288,27 +279,27 @@ fun VehicleDetailView(
                         }
                     }
                 }
-            }
 
-            if (vehicle != null && !vehicle!!.isDeleted) {
-                Spacer(modifier = Modifier.height(16.dp))
+                if (!currentVehicle.isDeleted) {
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedButton(
-                        onClick = { showEditBottomSheet = true },
-                        modifier = Modifier.fillMaxWidth(),
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(text = "Modifica")
-                    }
+                        OutlinedButton(
+                            onClick = { showEditBottomSheet = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(text = "Modifica")
+                        }
 
-                    Button(
-                        onClick = { onParkClick(vehicle!!) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = "Parcheggia")
+                        Button(
+                            onClick = { onParkClick(currentVehicle) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(text = "Parcheggia")
+                        }
                     }
                 }
             }

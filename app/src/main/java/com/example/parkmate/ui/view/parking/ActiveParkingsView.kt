@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.ItemCarousel
+import com.example.parkmate.ui.component.Loader
 import com.example.parkmate.ui.view.home.HomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,7 +30,7 @@ fun ActiveParkingsView(
     viewModel: HomeViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val activeParkings by viewModel.getActiveParkings(context).collectAsState(initial = emptyList())
+    val activeParkings by viewModel.getActiveParkings(context).collectAsState(initial = null)
     val vehicles by viewModel.getAllVehicles(context).collectAsState(initial = emptyList())
     val locations by viewModel.getAllLocations(context).collectAsState(initial = emptyList())
 
@@ -43,45 +44,49 @@ fun ActiveParkingsView(
             )
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-        ) {
-            if (activeParkings.isEmpty()) {
-                Text(
-                    text = "Nessun parcheggio attivo in questo momento.",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            } else {
-                ItemCarousel(
-                    items = activeParkings,
-                    modifier = Modifier.fillMaxSize(),
-                    initialPage = initialPage
-                ) { parking ->
-                    val vehicle = vehicles.find { it.id == parking.vehicleId }
-                    val location = locations.find { it.id == parking.locationId }
-
-                    ParkingSummaryCard(
-                        parking = parking,
-                        vehicle = vehicle,
-                        location = location,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 8.dp),
-                        realTime = true,
-                        actionButton = {
-                            Button(
-                                onClick = {
-                                    viewModel.stopParking(context, parking)
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(text = "Termina")
-                            }
-                        }
+        Loader(
+            modifier = Modifier.padding(innerPadding),
+            data = activeParkings,
+        ) { parkings ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
+            ) {
+                if (parkings.isEmpty()) {
+                    Text(
+                        text = "Nessun parcheggio attivo in questo momento.",
+                        style = MaterialTheme.typography.bodyLarge
                     )
+                } else {
+                    ItemCarousel(
+                        items = parkings,
+                        modifier = Modifier.fillMaxSize(),
+                        initialPage = initialPage
+                    ) { parking ->
+                        val vehicle = vehicles.find { it.id == parking.vehicleId }
+                        val location = locations.find { it.id == parking.locationId }
+
+                        ParkingSummaryCard(
+                            parking = parking,
+                            vehicle = vehicle,
+                            location = location,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 8.dp),
+                            realTime = true,
+                            actionButton = {
+                                Button(
+                                    onClick = {
+                                        viewModel.stopParking(context, parking)
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(text = "Termina")
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }

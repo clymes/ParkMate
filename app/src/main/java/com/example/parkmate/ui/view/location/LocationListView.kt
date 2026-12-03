@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.DetailButton
+import com.example.parkmate.ui.component.Loader
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,8 +28,7 @@ fun LocationListView(
     viewModel: LocationViewModel = remember { LocationViewModel() },
 ) {
     val context = LocalContext.current
-    val locationList by viewModel.getAllLocations(context).collectAsState(initial = emptyList())
-    val existingLocationList = locationList.filter { !it.isDeleted && !it.isTemp }
+    val locationList by viewModel.getAllLocations(context).collectAsState(initial = null)
 
     Scaffold(
         topBar = {
@@ -48,45 +48,54 @@ fun LocationListView(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (existingLocationList.isEmpty()) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "Nessuna posizione salvata",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(
-                        items = existingLocationList,
-                        key = { location -> location.id },
-                    ) { location ->
-                        DetailButton(
-                            title = location.name,
-                            icon = Icons.Default.LocationOn,
-                            subtitle = location.address,
-                            onClick = { goToLocationDetailView(location.id) },
+            Loader(
+                modifier = Modifier.weight(1f),
+                data = locationList,
+            ) { locations ->
+                val existingLocationList = locations.filter { !it.isDeleted && !it.isTemp }
+
+                if (existingLocationList.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Nessuna posizione salvata",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(
+                            items = existingLocationList,
+                            key = { location -> location.id },
+                        ) { location ->
+                            DetailButton(
+                                title = location.name,
+                                icon = Icons.Default.LocationOn,
+                                subtitle = location.address,
+                                onClick = { goToLocationDetailView(location.id) },
+                            )
+                        }
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
-                onClick = goToLocationAddView,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = "Aggiungi Posizione")
+                Button(
+                    onClick = goToLocationAddView,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = "Aggiungi Posizione")
+                }
             }
         }
     }

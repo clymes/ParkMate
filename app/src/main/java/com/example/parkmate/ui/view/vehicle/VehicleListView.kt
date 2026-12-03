@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.VehicleType
 import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.DetailButton
+import com.example.parkmate.ui.component.Loader
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,8 +27,7 @@ fun VehicleListView(
     viewModel: VehicleViewModel = remember { VehicleViewModel() },
 ) {
     val context = LocalContext.current
-    val vehicleList by viewModel.getAllVehicles(context).collectAsState(initial = emptyList())
-    val existingVehicleList = vehicleList.filter { !it.isDeleted }
+    val vehicleList by viewModel.getAllVehicles(context).collectAsState(initial = null)
 
     Scaffold(
         topBar = {
@@ -47,46 +47,51 @@ fun VehicleListView(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (existingVehicleList.isEmpty()) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "Nessun veicolo salvato.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(
-                        items = existingVehicleList,
-                        key = { vehicle -> vehicle.id },
-                    ) { vehicle ->
-                        val vehicleType = VehicleType.fromString(vehicle.type)
-                        DetailButton(
-                            title = vehicle.name,
-                            icon = vehicleType.icon,
-                            subtitle = viewModel.getVehicleSubtitle(vehicle),
-                            onClick = { goToVehicleDetailView(vehicle.id) },
+            Loader(
+                modifier = Modifier.weight(1f),
+                data = vehicleList
+            ) { vehicles ->
+                val existingVehicleList = vehicles.filter { !it.isDeleted }
+                
+                if (existingVehicleList.isEmpty()) {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Nessun veicolo salvato.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(
+                            items = existingVehicleList,
+                            key = { vehicle -> vehicle.id },
+                        ) { vehicle ->
+                            val vehicleType = VehicleType.fromString(vehicle.type)
+                            DetailButton(
+                                title = vehicle.name,
+                                icon = vehicleType.icon,
+                                subtitle = viewModel.getVehicleSubtitle(vehicle),
+                                onClick = { goToVehicleDetailView(vehicle.id) },
+                            )
+                        }
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
-                onClick = goToVehicleAddView,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = "Aggiungi Veicolo")
+                Button(
+                    onClick = goToVehicleAddView,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = "Aggiungi Veicolo")
+                }
             }
         }
     }

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.Loader
 import com.example.parkmate.ui.view.history.HistoryViewModel
 import java.time.Instant
 import java.time.YearMonth
@@ -37,31 +38,8 @@ fun BarchartView(
     viewModel: HistoryViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val historyItems by viewModel.getHistoryItems(context).collectAsState(initial = emptyList())
+    val historyItems by viewModel.getHistoryItems(context).collectAsState(initial = null)
     var selectedChart by remember { mutableStateOf(ChartType.COUNT) }
-
-    val aggregatedData = remember(historyItems, selectedChart) {
-        val now = System.currentTimeMillis()
-        val zoneId = ZoneId.systemDefault()
-        
-        historyItems
-            .groupBy { 
-                YearMonth.from(Instant.ofEpochMilli(it.parking.startTimestamp).atZone(zoneId)) 
-            }
-            .mapValues { (_, items) ->
-                if (selectedChart == ChartType.COUNT) {
-                    items.size.toFloat()
-                } else {
-                    items.sumOf { item ->
-                        val hours = ((item.parking.endTimestamp ?: now) - item.parking.startTimestamp) / 3600000.0
-                        val rate = item.parking.hourlyRate ?: 0.0
-                        (rate * hours)
-                    }.toFloat()
-                }
-            }
-            .toSortedMap()
-            .toList()
-    }
 
     Scaffold(
         topBar = {
@@ -71,37 +49,64 @@ fun BarchartView(
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-        ) {
-            PrimaryTabRow(selectedTabIndex = selectedChart.ordinal) {
-                Tab(
-                    selected = selectedChart == ChartType.COUNT,
-                    onClick = { selectedChart = ChartType.COUNT },
-                    text = { Text("Numero Parcheggi") }
-                )
-                Tab(
-                    selected = selectedChart == ChartType.SPEND,
-                    onClick = { selectedChart = ChartType.SPEND },
-                    text = { Text("Spesa") }
-                )
+        Loader(
+            modifier = Modifier.padding(innerPadding),
+            data = historyItems,
+        ) { items ->
+            val aggregatedData = remember(items, selectedChart) {
+                val now = System.currentTimeMillis()
+                val zoneId = ZoneId.systemDefault()
+                
+                items
+                    .groupBy { 
+                        YearMonth.from(Instant.ofEpochMilli(it.parking.startTimestamp).atZone(zoneId)) 
+                    }
+                    .mapValues { (_, groupItems) ->
+                        if (selectedChart == ChartType.COUNT) {
+                            groupItems.size.toFloat()
+                        } else {
+                            groupItems.sumOf { item ->
+                                val hours = ((item.parking.endTimestamp ?: now) - item.parking.startTimestamp) / 3600000.0
+                                val rate = item.parking.hourlyRate ?: 0.0
+                                (rate * hours)
+                            }.toFloat()
+                        }
+                    }
+                    .toSortedMap()
+                    .toList()
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            if (aggregatedData.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "Nessun dato disponibile", style = MaterialTheme.typography.bodyLarge)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
+            ) {
+                PrimaryTabRow(selectedTabIndex = selectedChart.ordinal) {
+                    Tab(
+                        selected = selectedChart == ChartType.COUNT,
+                        onClick = { selectedChart = ChartType.COUNT },
+                        text = { Text("Numero Parcheggi") }
+                    )
+                    Tab(
+                        selected = selectedChart == ChartType.SPEND,
+                        onClick = { selectedChart = ChartType.SPEND },
+                        text = { Text("Spesa") }
+                    )
                 }
-            } else {
-                BarChart(
-                    data = aggregatedData,
-                    chartType = selectedChart,
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(bottom = 40.dp) // Spazio aggiuntivo per i mesi su 2 righe
-                )
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                if (aggregatedData.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(text = "Nessun dato disponibile", style = MaterialTheme.typography.bodyLarge)
+                    }
+                } else {
+                    BarChart(
+                        data = aggregatedData,
+                        chartType = selectedChart,
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(bottom = 40.dp) // Spazio aggiuntivo per i mesi su 2 righe
+                    )
+                }
             }
         }
     }
