@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.VehicleType
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.PrimaryButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,7 +79,8 @@ fun VehicleAddView(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            Button(
+            PrimaryButton(
+                text = "Aggiungi Veicolo",
                 onClick = {
                     val errorMessage = viewModel.validateVehicle(
                         name = name,
@@ -91,10 +93,8 @@ fun VehicleAddView(
                         showCheckInfoModal = true
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Aggiungi Veicolo")
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         VehicleCheckModal(

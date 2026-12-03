@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import com.example.parkmate.ui.component.PrimaryButton
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -66,16 +66,15 @@ fun ParkingSummaryView(
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            Button(
+            PrimaryButton(
+                text = "Parcheggia",
                 onClick = {
                     viewModel.saveParking(context) {
                         onNextButtonClick()
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = "Parcheggia")
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

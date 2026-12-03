@@ -36,15 +36,21 @@ import com.example.parkmate.ui.view.data.DataListView
 import com.example.parkmate.ui.view.data.HeatmapView
 import com.example.parkmate.ui.view.data.BarchartView
 
+import kotlinx.coroutines.withContext
 import android.content.Intent
 import androidx.compose.runtime.LaunchedEffect
+import com.example.parkmate.ui.view.settings.SettingsView
 import androidx.compose.ui.platform.LocalContext
 import com.example.parkmate.data.AppDatabase
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.example.parkmate.ui.view.settings.SettingsView
+import kotlinx.serialization.Serializable
 
 // ECCEZIONE in ParkingSummaryCard li il navController viene chiamato con un sistema a parte
 val LocalNavController = compositionLocalOf<NavController> { error("No NavController provided") }
+
+@Serializable
+object SettingsRoute
 
 @Composable
 fun AppNavigation(intent: Intent? = null) {
@@ -127,7 +133,8 @@ fun AppNavigation(intent: Intent? = null) {
                 },
                 goToActiveParkingsView = { initialPage -> navController.navigate(ActiveParkingsRoute(initialPage)) },
                 goToHistoryListView = { navController.navigate(HistoryListRoute) },
-                goToDataListView = { navController.navigate(DataListRoute) }
+                goToDataListView = { navController.navigate(DataListRoute) },
+                goToSettingsView = { navController.navigate(SettingsRoute) }
             )
         }
 
@@ -135,6 +142,12 @@ fun AppNavigation(intent: Intent? = null) {
             HistoryListView(
                 onBackButtonClick = { navController.popBackStack() },
                 goToHistoryDetailView = { parkingId -> navController.navigate(HistoryDetailRoute(parkingId)) }
+            )
+        }
+
+        composable<SettingsRoute> {
+            SettingsView(
+                onBackButtonClick = { navController.popBackStack() }
             )
         }
 

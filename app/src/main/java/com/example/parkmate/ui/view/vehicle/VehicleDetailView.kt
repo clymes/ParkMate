@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.Vehicle
 import com.example.parkmate.model.VehicleType
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.PrimaryButton
+import com.example.parkmate.ui.component.SecondaryButton
 import com.example.parkmate.ui.component.ExpandableImage
 import com.example.parkmate.ui.component.SliderCarousel
 import com.example.parkmate.ui.component.Loader
@@ -82,7 +84,8 @@ fun VehicleDetailView(
                 }
             },
             confirmButton = {
-                Button(
+                PrimaryButton(
+                    text = "Elimina",
                     onClick = {
                         showDeleteDialog = false
                         viewModel.softdeleteVehicle(context, vehicle!!.id) {
@@ -93,9 +96,7 @@ fun VehicleDetailView(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     )
-                ) {
-                    Text("Elimina")
-                }
+                )
             }
         )
     }
@@ -288,19 +289,17 @@ fun VehicleDetailView(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        OutlinedButton(
+                        SecondaryButton(
+                            text = "Modifica",
                             onClick = { showEditBottomSheet = true },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(text = "Modifica")
-                        }
+                            modifier = Modifier.fillMaxWidth()
+                        )
 
-                        Button(
+                        PrimaryButton(
+                            text = "Parcheggia",
                             onClick = { onParkClick(currentVehicle) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(text = "Parcheggia")
-                        }
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -349,7 +348,8 @@ fun VehicleDetailView(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Button(
+                PrimaryButton(
+                    text = "Modifica",
                     onClick = {
                         viewModel.updateVehicle(
                             context = context,
@@ -369,10 +369,8 @@ fun VehicleDetailView(
                             }
                         )
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Modifica")
-                }
+                    modifier = Modifier.fillMaxWidth()
+                )
                 
                 Spacer(modifier = Modifier.height(16.dp))
             }

@@ -21,10 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import com.example.parkmate.ui.component.PrimaryButton
 import com.example.parkmate.model.Vehicle
-import com.example.parkmate.ui.component.BackButton
 import com.example.parkmate.ui.component.VehicleItem
+import androidx.compose.ui.unit.dp
+import com.example.parkmate.ui.component.BackButton
+import androidx.compose.ui.unit.dp
 import com.example.parkmate.ui.component.Loader
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,12 +100,11 @@ fun ParkingVehicleView(
                     }
                 }
 
-                androidx.compose.material3.Button(
+                PrimaryButton(
+                    text = "Aggiungi Veicolo",
                     onClick = onAddVehicleClick,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = "Aggiungi Veicolo")
-                }
+                )
             }
         }
     }

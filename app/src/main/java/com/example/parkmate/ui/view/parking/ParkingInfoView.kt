@@ -60,6 +60,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.example.parkmate.model.ParkingType
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.PrimaryButton
+import com.example.parkmate.ui.component.PrimaryButton
+import com.example.parkmate.ui.component.SecondaryButton
 import com.example.parkmate.ui.component.CheckInfoModal
 import com.example.parkmate.ui.component.ExpandableImage
 import com.example.parkmate.ui.component.SliderCarousel
@@ -255,7 +258,8 @@ fun ParkingInfoView(
                 }
             }
 
-            Button(
+            PrimaryButton(
+                text = "Avanti",
                 onClick = {
                     viewModel.startTimestamp = selectedStartTimestamp
                     viewModel.endTimestamp = selectedEndTimestamp
@@ -265,10 +269,8 @@ fun ParkingInfoView(
                     onNextButtonClick()
                 },
                 enabled = isFormValid,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = "Avanti")
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 

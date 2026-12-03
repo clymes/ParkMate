@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.HistoryFilters
 import com.example.parkmate.model.ParkingType
 import com.example.parkmate.model.VehicleType
+import com.example.parkmate.ui.component.PrimaryButton
+import com.example.parkmate.ui.component.SecondaryButton
 import com.example.parkmate.ui.view.vehicle.VehicleTypeDropdown
 import java.text.SimpleDateFormat
 import java.util.*
@@ -247,7 +249,8 @@ fun HistoryFiltersModal(
                     // RESET
                     item {
                         Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedButton(
+                        SecondaryButton(
+                            text = "Resetta",
                             onClick = {
                                 name = ""
                                 plate = ""
@@ -259,13 +262,12 @@ fun HistoryFiltersModal(
                                 hasImages = false
                                 viewModel?.setFilters(HistoryFilters())
                             },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("Resetta")
-                        }
+                            modifier = Modifier.fillMaxWidth()
+                        )
 
                         // FILTRA
-                        Button(
+                        PrimaryButton(
+                            text = "Filtra",
                             onClick = {
                                 viewModel?.setFilters(
                                     HistoryFilters(
@@ -281,10 +283,8 @@ fun HistoryFiltersModal(
                                 )
                                 onFilterClick()
                             },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("Filtra")
-                        }
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }

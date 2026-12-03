@@ -17,6 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.VehicleType
 import com.example.parkmate.ui.component.CheckInfoModal
+import com.example.parkmate.ui.component.PrimaryButton
+import com.example.parkmate.ui.component.SecondaryButton
 
 @Composable
 fun VehicleCheckModal(
@@ -96,18 +98,16 @@ fun VehicleCheckModal(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                OutlinedButton(
+                SecondaryButton(
+                    text = "Annulla",
                     onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text("Annulla")
-                }
-                Button(
+                    modifier = Modifier.weight(1f)
+                )
+                PrimaryButton(
+                    text = "Conferma",
                     onClick = onConfirm,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text("Conferma")
-                }
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }

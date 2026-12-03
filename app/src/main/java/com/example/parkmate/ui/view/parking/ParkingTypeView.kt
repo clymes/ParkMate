@@ -5,17 +5,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.ParkingType
@@ -47,7 +50,7 @@ fun ParkingTypeView(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ParkingType.entries.forEach { parkingType ->
-                Button(
+                OutlinedButton(
                     onClick = {
                         viewModel.selectParkingType(parkingType)
                         onParkingSelected(parkingType)
@@ -55,6 +58,7 @@ fun ParkingTypeView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -63,11 +67,14 @@ fun ParkingTypeView(
                         Icon(
                             imageVector = parkingType.icon,
                             contentDescription = parkingType.displayName,
-                            modifier = Modifier.padding(bottom = 8.dp),
+                            modifier = Modifier
+                                .padding(bottom = 8.dp)
+                                .size(40.dp),
                         )
                         Text(
                             text = parkingType.displayName,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }

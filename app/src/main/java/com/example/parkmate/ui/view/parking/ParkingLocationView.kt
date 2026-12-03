@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import com.example.parkmate.ui.component.PrimaryButton
+import com.example.parkmate.ui.component.SecondaryButton
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -104,18 +105,16 @@ fun ParkingLocationView(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(
+                    SecondaryButton(
+                        text = "Posizione temporanea",
                         onClick = onAddTempLocationClick,
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(text = "Posizione temporanea")
-                    }
-                    Button(
+                    )
+                    PrimaryButton(
+                        text = "Aggiungi Posizione",
                         onClick = onAddLocationClick,
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(text = "Aggiungi Posizione")
-                    }
+                    )
                 }
             }
         }

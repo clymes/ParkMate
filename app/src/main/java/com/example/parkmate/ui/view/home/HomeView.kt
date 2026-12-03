@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import com.example.parkmate.ui.component.PrimaryButton
 import com.example.parkmate.ui.component.map.MapLibre
 import com.example.parkmate.ui.component.Loader
 import android.Manifest
@@ -69,6 +70,7 @@ fun HomeView(
     goToActiveParkingsView: (Int) -> Unit,
     goToHistoryListView: () -> Unit,
     goToDataListView: () -> Unit,
+    goToSettingsView: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -230,7 +232,10 @@ fun HomeView(
                     NavigationDrawerItem(
                         label = { Text(text = "IMPOSTAZIONI") },
                         selected = false,
-                        onClick = { /*TODO*/ },
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            goToSettingsView()
+                        },
                         shape = RectangleShape
                     )
                 }
@@ -332,21 +337,19 @@ fun HomeView(
                         val count = parkings.size
                         val text = if (count == 1) "1 parcheggio" else "$count parcheggi"
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(
+                        PrimaryButton(
+                            text = text,
                             onClick = { goToActiveParkingsView(0) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(text = text)
-                        }
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(
+                    PrimaryButton(
+                        text = "Parcheggia",
                         onClick = goToParkingLocationView,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = "Parcheggia")
-                    }
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
@@ -362,6 +365,7 @@ fun HomeViewPreview() {
         goToParkingLocationView = {},
         goToActiveParkingsView = { _ -> },
         goToHistoryListView = {},
-        goToDataListView = {}
+        goToDataListView = {},
+        goToSettingsView = {}
     )
 }

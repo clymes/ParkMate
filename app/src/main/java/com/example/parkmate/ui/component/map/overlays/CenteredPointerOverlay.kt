@@ -18,7 +18,7 @@ fun BoxScope.CenteredPointerOverlay(show: Boolean) {
         Icon(
             imageVector = Icons.Default.LocationOn,
             contentDescription = "Punto selezionato",
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
                 .size(40.dp)
                 .align(Alignment.Center)

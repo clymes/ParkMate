@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.example.parkmate.utils.map.PhotonFeature
 import com.example.parkmate.model.Location
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.PrimaryButton
 import com.example.parkmate.ui.component.map.MapLibre
 import com.example.parkmate.utils.map.getAddressFromCoords
 import kotlinx.coroutines.delay
@@ -140,13 +141,14 @@ fun LocationAddView(
                 )
             }
 
-            Button(
+            PrimaryButton(
+                text = if (isTemp) "Imposta" else "Aggiungi Posizione",
                 onClick = {
                     geocodedAddress = "Caricamento in corso..."
 
                     val centerLat = mapState?.cameraPosition?.center?.latitude
                     val centerLong = mapState?.cameraPosition?.center?.longitude
-                    if (centerLat == null || centerLong == null) return@Button
+                    if (centerLat == null || centerLong == null) return@PrimaryButton
 
                     scope.launch {
                         val addressString = getAddressFromCoords(context, centerLat, centerLong)
@@ -156,10 +158,8 @@ fun LocationAddView(
 
                     showCheckInfoModal = true
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(if (isTemp) "Imposta" else "Aggiungi Posizione")
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         LocationCheckModal(

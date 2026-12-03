@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.PrimaryButton
 import com.example.parkmate.ui.component.DetailButton
 import com.example.parkmate.ui.component.Loader
 
@@ -90,12 +91,11 @@ fun LocationListView(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Button(
-                    onClick = goToLocationAddView,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = "Aggiungi Posizione")
-                }
+                PrimaryButton(
+                text = "Aggiungi Posizione",
+                onClick = goToLocationAddView,
+                modifier = Modifier.fillMaxWidth()
+            )
             }
         }
     }

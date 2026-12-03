@@ -15,6 +15,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.VehicleType
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.PrimaryButton
 import com.example.parkmate.ui.component.DetailButton
 import com.example.parkmate.ui.component.Loader
 
@@ -86,12 +87,11 @@ fun VehicleListView(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Button(
+                PrimaryButton(
+                    text = "Aggiungi Veicolo",
                     onClick = goToVehicleAddView,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = "Aggiungi Veicolo")
-                }
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }

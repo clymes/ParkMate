@@ -32,6 +32,11 @@ import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.style.BaseStyle
+import com.example.parkmate.utils.ThemeHelper
+import com.example.parkmate.utils.ThemeMode
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.isSystemInDarkTheme
 
 val LocalSharedMapLibre = compositionLocalOf<(@Composable (Modifier, MapLibreParams) -> Unit)?> { null }
 
@@ -112,8 +117,17 @@ fun MapLibreInternal(
         headingProvider = headingProvider,
     )
 
+    val themeMode by ThemeHelper.themeMode.collectAsState()
+    val isDarkTheme = when (themeMode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    
+    val mapStyleUri = if (isDarkTheme) "asset://map_style_dark.json" else "asset://map_style.json"
+
     val mapState = rememberMapState(
-        baseStyle = BaseStyle.Uri("asset://map_style.json"),
+        baseStyle = BaseStyle.Uri(mapStyleUri),
         initialCameraPosition = params.initialCameraPosition
     ) {
         if (params.showSavedLocations) {

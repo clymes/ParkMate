@@ -44,7 +44,7 @@ fun SearchTextInput(
             .fillMaxWidth()
             .shadow(
                 elevation = 6.dp,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(12.dp),
                 clip = false
             ),
         shape = RoundedCornerShape(12.dp),

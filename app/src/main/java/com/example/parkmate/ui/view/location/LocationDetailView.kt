@@ -43,6 +43,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.example.parkmate.model.Location
 import com.example.parkmate.ui.component.BackButton
+import com.example.parkmate.ui.component.PrimaryButton
+import com.example.parkmate.ui.component.SecondaryButton
 import com.example.parkmate.ui.component.Loader
 import com.example.parkmate.ui.component.map.MapLibre
 import com.example.parkmate.utils.map.PhotonFeature
@@ -82,7 +84,8 @@ fun LocationDetailView(
                 }
             },
             confirmButton = {
-                Button(
+                PrimaryButton(
+                    text = "Elimina",
                     onClick = {
                         viewModel.softdeleteLocation(context, locationId)
                         showDeleteDialog = false
@@ -91,9 +94,7 @@ fun LocationDetailView(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error
                     )
-                ) {
-                    Text("Elimina")
-                }
+                )
             }
         )
     }
@@ -206,15 +207,16 @@ fun LocationDetailView(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Button(
+                PrimaryButton(
+                    text = if (isSaving) "Salvataggio..." else "Modifica",
                     onClick = {
-                        if (isSaving) return@Button
+                        if (isSaving) return@PrimaryButton
                         isSaving = true
                         val centerLat = editMapState?.cameraPosition?.center?.latitude
                         val centerLong = editMapState?.cameraPosition?.center?.longitude
                         if (centerLat == null || centerLong == null) {
                             isSaving = false
-                            return@Button
+                            return@PrimaryButton
                         }
 
                         scope.launch {
@@ -234,9 +236,7 @@ fun LocationDetailView(
                     },
                     enabled = !isSaving,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (isSaving) "Salvataggio..." else "Modifica")
-                }
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -300,19 +300,17 @@ fun LocationDetailView(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        OutlinedButton(
+                        SecondaryButton(
+                            text = "Modifica",
                             onClick = { showEditBottomSheet = true },
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Modifica")
-                        }
+                        )
 
-                        Button(
+                        PrimaryButton(
+                            text = "Parcheggia",
                             onClick = { onParkClick(loc) },
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Parcheggia")
-                        }
+                        )
                     }
                 }
             }
