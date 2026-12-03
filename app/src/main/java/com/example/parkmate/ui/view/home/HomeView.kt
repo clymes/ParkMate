@@ -168,13 +168,6 @@ fun HomeView(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     NavigationDrawerItem(
-                        label = { Text(text = "INFORMAZIONI") },
-                        selected = false,
-                        onClick = { /*TODO*/ },
-                        shape = RectangleShape
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    NavigationDrawerItem(
                         label = { Text(text = "CRONOLOGIA") },
                         selected = false,
                         onClick = {
@@ -193,7 +186,7 @@ fun HomeView(
                         },
                         shape = RectangleShape
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.weight(1f))
                     NavigationDrawerItem(
                         label = { Text(text = "IMPOSTAZIONI") },
                         selected = false,
