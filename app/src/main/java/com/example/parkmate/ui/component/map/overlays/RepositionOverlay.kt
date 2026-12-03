@@ -28,8 +28,8 @@ fun BoxScope.RepositionOverlay(
             .padding(16.dp)
             .size(48.dp),
         shape = CircleShape,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.primary
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
         Icon(
             imageVector = Icons.Default.MyLocation,
