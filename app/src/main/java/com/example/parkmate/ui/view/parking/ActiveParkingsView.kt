@@ -51,6 +51,7 @@ fun ActiveParkingsView(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(innerPadding)
                     .padding(16.dp)
             ) {
                 if (parkings.isEmpty()) {

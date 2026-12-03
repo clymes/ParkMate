@@ -271,6 +271,7 @@ fun LocationDetailView(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(innerPadding)
                     .padding(16.dp)
             ) {
                 val displayName = loc.name.ifBlank { "Nessun nome" } + if (loc.isDeleted) " (eliminato)" else ""

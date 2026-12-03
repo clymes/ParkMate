@@ -89,6 +89,7 @@ fun HeatmapView(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(innerPadding)
                     .padding(16.dp)
             ) {
                 MapLibre(

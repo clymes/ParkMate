@@ -274,6 +274,7 @@ fun HomeView(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(innerPadding)
                         .padding(8.dp),
                 ) {
                     MapLibre(
