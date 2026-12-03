@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -41,13 +42,17 @@ object ParkingNotifier {
         context: Context,
         parkingId: String,
         startTimestamp: Long,
-        endTimestamp: Long
+        endTimestamp: Long?
     ) {
-        val timeUntilEnd = endTimestamp - System.currentTimeMillis()
-        if (timeUntilEnd <= 0) return
+        if (endTimestamp != null) {
+            val timeUntilEnd = endTimestamp - System.currentTimeMillis()
+            if (timeUntilEnd <= 0) return
 
-        scheduleWarningNotification(context, parkingId, startTimestamp, endTimestamp, timeUntilEnd)
-        scheduleExpiredParkingNotification(context, parkingId, timeUntilEnd)
+            scheduleWarningNotification(context, parkingId, startTimestamp, endTimestamp, timeUntilEnd)
+            scheduleExpiredParkingNotification(context, parkingId, timeUntilEnd)
+        } else {
+            scheduleOngoingReminder(context, parkingId, startTimestamp)
+        }
     }
 
     fun scheduleExpiredParkingNotification(context: Context, parkingId: String, timeUntilEnd: Long) {
@@ -95,6 +100,36 @@ object ParkingNotifier {
         durationMinutes <= 120 -> 10
         else -> 20
     }
+    
+    private fun scheduleOngoingReminder(
+        context: Context,
+        parkingId: String,
+        startTimestamp: Long
+    ) {
+        val now = System.currentTimeMillis()
+        val oneHourMillis = TimeUnit.HOURS.toMillis(1)
+        val elapsed = now - startTimestamp
+        
+        val initialDelay = if (elapsed < 0) {
+            oneHourMillis - (Math.abs(elapsed) % oneHourMillis)
+        } else {
+            oneHourMillis - (elapsed % oneHourMillis)
+        }
+
+        val request = PeriodicWorkRequestBuilder<ParkingWorker>(1, TimeUnit.HOURS)
+            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
+            .setInputData(
+                workDataOf(
+                    ParkingWorker.KEY_TITLE to "Parcheggio in corso",
+                    ParkingWorker.KEY_MESSAGE to "Il tuo veicolo è parcheggiato da un po'.",
+                    ParkingWorker.KEY_NOTIFICATION_ID to parkingId.hashCode() + 2
+                )
+            )
+            .addTag("ongoing_$parkingId")
+            .build()
+
+        WorkManager.getInstance(context).enqueue(request)
+    }
 
     private fun enqueueNotificationWork(
         context: Context,
@@ -123,6 +158,7 @@ object ParkingNotifier {
         val workManager = WorkManager.getInstance(context)
         workManager.cancelAllWorkByTag("warning_$parkingId")
         workManager.cancelAllWorkByTag("expired_$parkingId")
+        workManager.cancelAllWorkByTag("ongoing_$parkingId")
     }
 
     fun showNotification(context: Context, title: String, message: String, notificationId: Int) {

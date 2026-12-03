@@ -56,6 +56,7 @@ fun HomeView(
     goToParkingLocationView: () -> Unit,
     goToActiveParkingsView: (Int) -> Unit,
     goToHistoryListView: () -> Unit,
+    goToDataListView: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -186,7 +187,10 @@ fun HomeView(
                     NavigationDrawerItem(
                         label = { Text(text = "STATISTICHE") },
                         selected = false,
-                        onClick = { /*TODO*/ },
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            goToDataListView()
+                        },
                         shape = RectangleShape
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -282,6 +286,7 @@ fun HomeViewPreview() {
         goToLocationListView = {},
         goToParkingLocationView = {},
         goToActiveParkingsView = { _ -> },
-        goToHistoryListView = {}
+        goToHistoryListView = {},
+        goToDataListView = {}
     )
 }

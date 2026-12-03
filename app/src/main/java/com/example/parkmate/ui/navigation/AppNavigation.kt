@@ -32,6 +32,9 @@ import com.example.parkmate.ui.view.history.HistoryDetailView
 import com.example.parkmate.model.MapLibreParams
 import com.example.parkmate.ui.component.map.MapLibreInternal
 import com.example.parkmate.ui.component.map.LocalSharedMapLibre
+import com.example.parkmate.ui.view.data.DataListView
+import com.example.parkmate.ui.view.data.HeatmapView
+import com.example.parkmate.ui.view.data.BarchartView
 
 import android.content.Intent
 import androidx.compose.runtime.LaunchedEffect
@@ -123,7 +126,8 @@ fun AppNavigation(intent: Intent? = null) {
                     navController.navigate(ParkingLocationRoute)
                 },
                 goToActiveParkingsView = { initialPage -> navController.navigate(ActiveParkingsRoute(initialPage)) },
-                goToHistoryListView = { navController.navigate(HistoryListRoute) }
+                goToHistoryListView = { navController.navigate(HistoryListRoute) },
+                goToDataListView = { navController.navigate(DataListRoute) }
             )
         }
 
@@ -138,6 +142,25 @@ fun AppNavigation(intent: Intent? = null) {
             val route: HistoryDetailRoute = backStackEntry.toRoute()
             HistoryDetailView(
                 parkingId = route.parkingId,
+                onBackButtonClick = { navController.popBackStack() }
+            )
+        }
+
+        // DATI
+        composable<DataListRoute> {
+            DataListView(
+                onBackButtonClick = { navController.popBackStack() },
+                goToHeatmapView = { navController.navigate(HeatmapRoute) },
+                goToBarchartView = { navController.navigate(BarchartRoute) }
+            )
+        }
+        composable<HeatmapRoute> {
+            HeatmapView(
+                onBackButtonClick = { navController.popBackStack() }
+            )
+        }
+        composable<BarchartRoute> {
+            BarchartView(
                 onBackButtonClick = { navController.popBackStack() }
             )
         }

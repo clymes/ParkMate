@@ -88,14 +88,12 @@ class ParkingViewModel(
                     }
                 }
                 
-                if (parking.endTimestamp != null) {
-                    ParkingNotifier.scheduleParkingNotifications(
-                        context = context,
-                        parkingId = newParkingId.toString(),
-                        startTimestamp = parking.startTimestamp,
-                        endTimestamp = parking.endTimestamp
-                    )
-                }
+                ParkingNotifier.scheduleParkingNotifications(
+                    context = context,
+                    parkingId = newParkingId.toString(),
+                    startTimestamp = parking.startTimestamp,
+                    endTimestamp = parking.endTimestamp
+                )
                 
                 clearSelection()
                 onSuccess()

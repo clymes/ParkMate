@@ -27,6 +27,14 @@ object LocationAddTempRoute
 @Serializable
 data class LocationDetailRoute(val locationId: Int)
 
+//DATI
+@Serializable
+object DataListRoute
+@Serializable
+object HeatmapRoute
+@Serializable
+object BarchartRoute
+
 //PARCHEGGIO
 @Serializable
 data class ActiveParkingsRoute(val initialPage: Int = 0)
