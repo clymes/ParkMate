@@ -1,7 +1,8 @@
 package com.example.parkmate.ui.view.parking
 
 import android.content.Intent
-import android.graphics.ImageDecoder
+
+import com.example.parkmate.utils.ImageHelper
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -131,17 +132,7 @@ fun ParkingInfoView(
 
     LaunchedEffect(selectedImageUris) {
         val bitmaps = withContext(Dispatchers.IO) {
-            val list = mutableListOf<ImageBitmap>()
-            for (uri in selectedImageUris) {
-                try {
-                    val source = ImageDecoder.createSource(context.contentResolver, uri)
-                    val bitmap = ImageDecoder.decodeBitmap(source)
-                    list.add(bitmap.asImageBitmap())
-                } catch (t: Throwable) {
-                    t.printStackTrace()
-                }
-            }
-            list
+            ImageHelper.loadBitmapsFromPaths(context, selectedImageUris.map { it.toString() })
         }
         selectedImageBitmaps = bitmaps
     }
@@ -249,11 +240,23 @@ fun ParkingInfoView(
                     onAddClick = { showPhotoModal = true },
                     modifier = Modifier.fillMaxWidth()
                 ) { bitmap ->
+                    val index = selectedImageBitmaps.indexOf(bitmap)
                     ExpandableImage(
                         bitmap = bitmap,
                         contentDescription = "Foto selezionata",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        canDelete = true,
+                        onDelete = {
+                            if (index >= 0 && index < selectedImageUris.size) {
+                                val uriToRemove = selectedImageUris[index]
+                                ImageHelper.deleteImages(listOf(uriToRemove.toString()))
+                                
+                                val mutableUris = selectedImageUris.toMutableList()
+                                mutableUris.removeAt(index)
+                                selectedImageUris = mutableUris
+                            }
+                        }
                     )
                 }
             }

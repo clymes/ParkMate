@@ -11,11 +11,14 @@ import com.example.parkmate.model.Vehicle
 import com.example.parkmate.ui.view.location.LocationViewModel
 import com.example.parkmate.ui.view.vehicle.VehicleViewModel
 import com.example.parkmate.utils.ParkingNotifier
+import com.example.parkmate.utils.ImageHelper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 
 class ParkingViewModel(
     private val vehicleViewModel: VehicleViewModel = VehicleViewModel(),
@@ -65,17 +68,20 @@ class ParkingViewModel(
         val type = _selectedParkingType.value?.displayName
 
         if (vehicleId != null && locationId != null && type != null) {
-            val parking = Parking(
-                vehicleId = vehicleId,
-                locationId = locationId,
-                parkingType = type,
-                startTimestamp = startTimestamp,
-                endTimestamp = endTimestamp,
-                hourlyRate = hourlyRate,
-                notes = notes,
-                imageUri = imageUris.joinToString(",").takeIf { it.isNotEmpty() }
-            )
             viewModelScope.launch {
+                val savedImagePaths = withContext(Dispatchers.IO) {
+                    ImageHelper.saveImagesToInternalStorage(context, imageUris)
+                }
+                val parking = Parking(
+                    vehicleId = vehicleId,
+                    locationId = locationId,
+                    parkingType = type,
+                    startTimestamp = startTimestamp,
+                    endTimestamp = endTimestamp,
+                    hourlyRate = hourlyRate,
+                    notes = notes,
+                    imageUri = savedImagePaths.joinToString(",").takeIf { it.isNotEmpty() }
+                )
                 val db = AppDatabase.getInstance(context)
                 val newParkingId = db.parkingDao().insertParking(parking)
                 

@@ -3,6 +3,9 @@ package com.example.parkmate.ui.view.parking
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.padding
 import com.example.parkmate.ui.component.PrimaryButton
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -55,10 +58,16 @@ fun ActiveParkingsView(
                     .padding(16.dp)
             ) {
                 if (parkings.isEmpty()) {
-                    Text(
-                        text = "Nessun parcheggio attivo in questo momento.",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Nessun parcheggio attivo in questo momento.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 } else {
                     ItemCarousel(
                         items = parkings,

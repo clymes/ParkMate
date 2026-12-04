@@ -4,10 +4,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -29,16 +32,22 @@ fun ExpandableImage(
     bitmap: ImageBitmap,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    contentScale: ContentScale = ContentScale.Crop
+    contentScale: ContentScale = ContentScale.Crop,
+    canDelete: Boolean = false,
+    onDelete: () -> Unit = {}
 ) {
     var isExpanded by remember { mutableStateOf(false) }
 
-    Image(
-        bitmap = bitmap,
-        contentDescription = contentDescription,
-        contentScale = contentScale,
-        modifier = modifier.clickable { isExpanded = true }
-    )
+    Box(modifier = modifier) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable { isExpanded = true }
+        )
+    }
 
     if (isExpanded) {
         Dialog(
@@ -61,11 +70,31 @@ fun ExpandableImage(
                     modifier = Modifier.fillMaxSize()
                 )
 
+                if (canDelete) {
+                    IconButton(
+                        onClick = { 
+                            onDelete()
+                            isExpanded = false
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(16.dp)
+                            .background(Color.Black.copy(alpha = 0.5f), shape = CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Elimina",
+                            tint = Color.White
+                        )
+                    }
+                }
+
                 IconButton(
                     onClick = { isExpanded = false },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(16.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), shape = CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,

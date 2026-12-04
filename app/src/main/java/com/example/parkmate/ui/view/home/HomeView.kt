@@ -110,50 +110,9 @@ fun HomeView(
         isDropdownExpanded = results.isNotEmpty()
     }
 
-    // Gestione permesso per le notifiche e posizione background
-    val backgroundPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { _ -> }
-    )
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
-        onResult = { permissions ->
-            val fineLocationGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
-            if (fineLocationGranted) {
-                com.example.parkmate.utils.map.GeofenceHelper(context).syncGeofences()
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                        backgroundPermissionLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                    }
-                }
-            }
-        }
-    )
-
     LaunchedEffect(Unit) {
-        val permissionsToRequest = mutableListOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        )
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-
-        val missingPermissions = permissionsToRequest.filter {
-            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
-        }
-
-        if (missingPermissions.isNotEmpty()) {
-            permissionLauncher.launch(missingPermissions.toTypedArray())
-        } else {
+        if (com.example.parkmate.utils.permissions.GpsHelper.hasLocationPermission(context)) {
             com.example.parkmate.utils.map.GeofenceHelper(context).syncGeofences()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                    backgroundPermissionLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                }
-            }
         }
     }
     //fine gestione permessi
@@ -179,13 +138,14 @@ fun HomeView(
                         onClick = { scope.launch { drawerState.close() } },
                         modifier = Modifier
                             .background(
-                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                color = MaterialTheme.colorScheme.primary,
                                 shape = RoundedCornerShape(4.dp)
                             )
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Chiudi menu"
+                            contentDescription = "Chiudi menu",
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
@@ -257,13 +217,14 @@ fun HomeView(
                             modifier = Modifier
                                 .padding(start = 4.dp)
                                 .background(
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    color = MaterialTheme.colorScheme.primary,
                                     shape = RoundedCornerShape(4.dp)
                                 )
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Menu,
-                                contentDescription = "Apri menu"
+                                contentDescription = "Apri menu",
+                                tint = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }

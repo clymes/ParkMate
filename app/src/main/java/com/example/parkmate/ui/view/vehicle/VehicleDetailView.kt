@@ -1,6 +1,7 @@
 package com.example.parkmate.ui.view.vehicle
 
-import android.graphics.ImageDecoder
+
+import com.example.parkmate.utils.ImageHelper
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
@@ -41,25 +42,12 @@ fun VehicleDetailView(
     val context = LocalContext.current
     val vehicle by viewModel.getVehicleById(context, vehicleId).collectAsState(initial = null)
     val vehicleImages by viewModel.getVehicleImages(context, vehicleId).collectAsState(initial = emptyList())
-    
+
     var vehicleImageBitmaps by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
 
     LaunchedEffect(vehicleImages) {
         val bitmaps = withContext(Dispatchers.IO) {
-            val list = mutableListOf<ImageBitmap>()
-            for (uriString in vehicleImages) {
-                if (uriString.isNotBlank()) {
-                    try {
-                        val uri = Uri.parse(uriString.trim())
-                        val source = ImageDecoder.createSource(context.contentResolver, uri)
-                        val bitmap = ImageDecoder.decodeBitmap(source)
-                        list.add(bitmap.asImageBitmap())
-                    } catch (t: Throwable) {
-                        t.printStackTrace()
-                    }
-                }
-            }
-            list
+            ImageHelper.loadBitmapsFromPaths(context, vehicleImages)
         }
         vehicleImageBitmaps = bitmaps
     }
@@ -178,7 +166,7 @@ fun VehicleDetailView(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             ),
                         ) {
                             Column(

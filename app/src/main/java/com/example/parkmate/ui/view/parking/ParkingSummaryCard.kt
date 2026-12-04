@@ -1,6 +1,7 @@
 package com.example.parkmate.ui.view.parking
 
-import android.graphics.ImageDecoder
+
+import com.example.parkmate.utils.ImageHelper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -98,7 +99,6 @@ fun ParkingSummaryCard(
     actionButton: @Composable (() -> Unit)? = null
 ) {
     val navController = LocalNavController.current
-    val context = LocalContext.current
     val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
 
     val formattedStartDate = if (startTimestamp > 0L) {
@@ -119,6 +119,7 @@ fun ParkingSummaryCard(
         "Nessuna"
     }
 
+    val context = LocalContext.current
     val formattedNotes = if (!notes.isNullOrBlank()) {
         notes
     } else {
@@ -130,18 +131,7 @@ fun ParkingSummaryCard(
     LaunchedEffect(imageUris) {
         if (imageUris.isNotEmpty()) {
             val bitmaps = withContext(Dispatchers.IO) {
-                val list = mutableListOf<ImageBitmap>()
-                for (uriString in imageUris) {
-                    try {
-                        val uri = uriString.toUri()
-                        val source = ImageDecoder.createSource(context.contentResolver, uri)
-                        val bitmap = ImageDecoder.decodeBitmap(source)
-                        list.add(bitmap.asImageBitmap())
-                    } catch (t: Throwable) {
-                        t.printStackTrace()
-                    }
-                }
-                list
+                ImageHelper.loadBitmapsFromPaths(context, imageUris)
             }
             selectedImageBitmaps = bitmaps
         } else {

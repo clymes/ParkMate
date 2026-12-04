@@ -34,6 +34,7 @@ import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.style.BaseStyle
 import com.example.parkmate.utils.ThemeHelper
 import com.example.parkmate.utils.ThemeMode
+import com.example.parkmate.utils.permissions.GpsHelper
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -145,8 +146,9 @@ fun MapLibreInternal(
             HeatmapLayer(locations = params.heatmapLocations)
         }
 
-        if (params.hasGps) {
-            GpsTrackingLayer(locationState = locationState, isTracking = params.hasGps)
+        val actuallyHasGps = params.hasGps && GpsHelper.hasLocationPermission(androidx.compose.ui.platform.LocalContext.current)
+        if (actuallyHasGps) {
+            GpsTrackingLayer(locationState = locationState, isTracking = true)
         }
     }
 
